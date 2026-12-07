@@ -1328,7 +1328,7 @@ chatEl("chatNouveau").addEventListener("click", async () => {
   chatLire();
 });
 chatLire();
-if (localStorage.getItem("salle.chat")) chatOuvrir(true);
+if (localStorage.getItem("salle.chat") || new URLSearchParams(location.search).has("chat")) chatOuvrir(true);   // « ?chat » ouvre le chat
 </script>
 </body>
 </html>

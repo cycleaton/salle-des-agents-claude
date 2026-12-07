@@ -71,6 +71,7 @@ CONFIG_DEFAUT = {
     },
     "chat": {
         "actif": True,
+        "fichier": "chat.json",      # conversation enregistrée (relatif = dans le dossier de la salle)
         "dossier": "",               # dossier où Claude travaille ; vide = projet.dossier, sinon le dossier personnel
         "claude": "",                # chemin de l'exécutable claude ; vide = cherché tout seul
         "mode_autorisations": "acceptEdits",
@@ -1569,7 +1570,7 @@ def main(arguments=None):
         return 0
     if ERREUR_CONFIG:
         print(ERREUR_CONFIG)
-    CHAT = Chat(ICI / "chat.json")
+    CHAT = Chat(ICI / os.path.expanduser(CONFIG["chat"]["fichier"] or "chat.json"))
     famille = socket.AF_INET6 if ":" in a.hote else socket.AF_INET
     ThreadingHTTPServer.address_family = famille
     serveur = ThreadingHTTPServer((a.hote, a.port), Gestionnaire)

@@ -16,6 +16,21 @@ Tout tourne chez vous : rien n'est envoyé ailleurs, à part ce que Claude Code 
 
 > Projet libre et non officiel, sans lien avec Anthropic. « Claude » et « Claude Code » sont des marques d'Anthropic.
 
+![Un pôle de l'équipe : le chef, les sous-chefs et les agents à leur bureau](docs/captures/pole.png)
+
+<!-- VIDÉO : ajoutez ici le lien de la vidéo de présentation -->
+
+| | |
+|---|---|
+| ![Bureau de la direction](docs/captures/direction.png) | ![Organigramme](docs/captures/organigramme.png) |
+| **Bureau de la direction** : vous, le chef de projet, la version en service | **Organigramme** : toute l'équipe, pôle par pôle |
+| ![Le chat avec Claude](docs/captures/chat.png) | ![Salle de réunion](docs/captures/reunion.png) |
+| **Parler à Claude** : le chat intégré | **Salle de réunion** : feuille de route, travail à publier, décisions |
+| ![Salle des machines](docs/captures/machines.png) | ![Livraison](docs/captures/livraison.png) |
+| **Salle des machines** : programmes surveillés, dernier contrôle | **Livraison** : versions et derniers commits |
+
+*Captures prises avec la démo intégrée (équipe et projet fictifs).*
+
 ---
 
 ## Ce qu'il faut
@@ -39,6 +54,16 @@ d'exemple (Développement, Qualité, Documentation, Divers). Lancez une tâche a
 Claude Code : les bureaux se remplissent.
 
 Pour arrêter la salle : `arreter.cmd` (Windows) ou `./arreter.sh` (macOS / Linux).
+
+### Essayer avec une équipe fictive
+
+```sh
+python demo/demo.py
+```
+
+La démo crée une équipe et un projet fictifs dans `demo/donnees`, puis ouvre la salle sur <http://127.0.0.1:8770/>.
+Les agents « au travail » enchaînent de nouvelles actions tant que le script tourne. Pratique pour découvrir la salle
+ou la montrer, sans agent réel ni compte Claude. Ctrl+C pour arrêter.
 À la main : `python serveur.py --ouvrir`, puis Ctrl+C pour arrêter.
 
 ## L'adapter à votre projet
@@ -102,6 +127,7 @@ Le bouton orange en bas à droite ouvre une messagerie avec Claude :
   sinon votre dossier personnel). La conversation est reprise d'un message à l'autre et gardée dans `chat.json`.
 - **Commandes** : **Entrée** envoie, **Maj+Entrée** passe à la ligne, **Arrêter** coupe la réponse en cours,
   **Nouvelle** repart de zéro.
+- **Lien direct** : `http://127.0.0.1:8765/?chat` ouvre la salle avec le chat déjà ouvert, pratique en favori sur un téléphone.
 - **Session séparée** : c'est une session Claude Code à part, qui ne voit pas vos autres conversations. Elle suit le
   `CLAUDE.md` du dossier, comme toute session.
 
@@ -155,6 +181,8 @@ organisation.exemple.json  modèle d'organisation
 agents.exemple.json      modèle de retouches par agent
 prompts/                 prompts prêts à l'emploi
 exemples/agents/         définitions d'agents pour .claude/agents/
+demo/demo.py             démonstration avec une équipe fictive
+docs/captures/           captures d'écran
 tests/                   tests automatiques (python -m unittest discover -s tests)
 ```
 
@@ -199,3 +227,4 @@ The chat runs `claude -p` with your own account. It is limited to this computer 
 
 The interface is in French. Agent roles are detected from both « Tu es… » and "You are…" prompts.
 Ready-made prompts are in [`prompts/`](prompts/), and agent definitions in [`exemples/agents/`](exemples/agents/).
+To try it with a fictional team, run `python demo/demo.py`.
