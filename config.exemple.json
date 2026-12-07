@@ -1,0 +1,55 @@
+{
+  "_aide": [
+    "Copiez ce fichier en config.json puis adaptez-le. Toutes les clés sont facultatives : une clé absente garde sa valeur par défaut.",
+    "Les chemins relatifs (changelog, decisions, feuille_de_route…) partent de projet.dossier. Sous Windows, écrivez C:/mon/projet ou C:\\mon\\projet.",
+    "Redémarrez la salle après une modification de config.json (organisation.json, lui, est relu tout seul)."
+  ],
+  "titre": "Salle des agents",
+  "sous_titre": "Mon projet — Claude Code et ses agents, en direct",
+  "hote": "127.0.0.1",
+  "port": 8765,
+
+  "claude": {
+    "_aide": "dossier : vide = CLAUDE_CONFIG_DIR ou ~/.claude. projets : dossiers de projet à suivre (ex. [\"C:/mon/projet\"]) ; liste vide = toutes vos sessions Claude Code.",
+    "dossier": "",
+    "projets": []
+  },
+
+  "projet": {
+    "_aide": "dossier : dépôt git de votre projet. Sans lui, les salles Réunion et Livraison restent vides. dossier_copies : où vos agents ont leurs copies git (git worktree).",
+    "dossier": "",
+    "branche": "",
+    "changelog": "CHANGELOG.md",
+    "decisions": "docs/adr",
+    "feuille_de_route": "",
+    "fichier_version": "",
+    "dossier_copies": ""
+  },
+
+  "machines": {
+    "_aide": "processus : programmes à surveiller (nom affiché, nom du fichier exécutable). journaux_controle : dossier et motif de vos journaux de build/tests (lignes « ==> étape », « OK … », « KO … », « FIN »).",
+    "processus": [
+      { "nom": "Exemple : Unity", "exe": "Unity.exe", "aide": "Quand il tourne, évitez de lancer un deuxième contrôle." }
+    ],
+    "journaux_controle": { "dossier": "", "motif": "*.log" },
+    "durees_csv": ""
+  },
+
+  "chat": {
+    "_aide": [
+      "Le chat lance Claude Code (« claude -p ») dans chat.dossier (vide = projet.dossier, sinon votre dossier personnel).",
+      "mode_autorisations : acceptEdits (modifie les fichiers, refuse les commandes non autorisées), auto (plus autonome, selon votre offre), plan (lecture seule), default.",
+      "Évitez bypassPermissions : Claude pourrait tout faire sans aucune vérification.",
+      "reseaux_autorises : adresses qui peuvent utiliser le chat. Par défaut ce PC seulement. Ajoutez \"100.64.0.0/10\" pour vos appareils Tailscale. N'ouvrez jamais tout le réseau.",
+      "consigne : texte ajouté aux instructions du Claude du chat (ex. « Réponds toujours en anglais »)."
+    ],
+    "actif": true,
+    "dossier": "",
+    "claude": "",
+    "mode_autorisations": "acceptEdits",
+    "modele": "",
+    "consigne": "",
+    "reseaux_autorises": ["127.0.0.0/8", "::1/128"],
+    "noms_hote": []
+  }
+}

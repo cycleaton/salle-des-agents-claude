@@ -1,0 +1,93 @@
+{
+  "_aide": [
+    "Organisation de l'équipe affichée par la Salle des agents. Copiez ce fichier en organisation.json pour l'adapter : le serveur le relit dès qu'il change.",
+    "direction / chef_projet : nom, titre, mission (texte libre), couleur. La direction, c'est vous ; le chef de projet, c'est la session Claude Code principale.",
+    "poles : liste des pôles dans l'ordre d'affichage. Chaque pôle : id (court, sans espace), nom, couleur, description, chef {nom, titre}, sous_chefs [{id, nom, titre, equipe}], apercus facultatif {dossier, motifs, max} pour montrer des images PNG dans sa salle.",
+    "Un seul pôle porte \"par_defaut\": true : il reçoit les agents qu'aucune règle ne range. Son chef peut être null.",
+    "regles : lues dans l'ordre, la première qui colle gagne. si = mots-clés (majuscules et accents ignorés ; le mot doit commencer par ce texte), dans = description | role | tout, vers = \"pole\" ou \"pole/sous_chef\".",
+    "La description d'un agent est le texte court donné en le lançant (« description » de l'outil Agent) ; son rôle vient de « Tu es … » / « You are … » au début de sa consigne, ou de son type d'agent.",
+    "affectations : { \"id de l'agent\": \"pole/sous_chef\" } range un agent précis, prioritaire sur les règles.",
+    "noms_roles : nom affiché pour un type d'agent (fichier .claude/agents/<type>.md). prefixes_roles : « Relecture : … » au début de la description donne ce rôle.",
+    "salles : onglets du haut, dans l'ordre. Types : direction, organigramme, poles, machines, reunion, livraison, cafeteria, archives. {\"type\": \"poles\"} sans liste = une salle par pôle pas encore placé."
+  ],
+  "direction": {
+    "nom": "La direction",
+    "titre": "Direction du projet",
+    "mission": "Fixe les priorités, valide le travail livré, décide de la suite.",
+    "couleur": "#f0c674"
+  },
+  "chef_projet": {
+    "nom": "Claude — chef de projet",
+    "titre": "Session principale de Claude Code",
+    "mission": "Découpe le travail, lance les agents, relit et assemble leurs résultats.",
+    "couleur": "#d2a8ff"
+  },
+  "poles": [
+    {
+      "id": "dev", "nom": "Développement", "couleur": "#3fb950",
+      "description": "Écrit et modifie le code : fonctionnalités, corrections, interface.",
+      "chef": { "nom": "Alex", "titre": "Chef du pôle Développement" },
+      "sous_chefs": [
+        { "id": "interface", "nom": "Sam", "titre": "Responsable Interface", "equipe": "Interface & écrans" },
+        { "id": "coeur", "nom": "Charlie", "titre": "Responsable Cœur du logiciel", "equipe": "Logique, données, serveur" }
+      ]
+    },
+    {
+      "id": "qualite", "nom": "Qualité", "couleur": "#f0883e",
+      "description": "Tests et relecture du code avant chaque livraison.",
+      "chef": { "nom": "Robin", "titre": "Chef du pôle Qualité" },
+      "sous_chefs": [
+        { "id": "tests", "nom": "Morgan", "titre": "Responsable Tests", "equipe": "Tests" },
+        { "id": "relecture", "nom": "Camille", "titre": "Responsable Relecture", "equipe": "Relecture de code" }
+      ]
+    },
+    {
+      "id": "docs", "nom": "Documentation & recherche", "couleur": "#39c5cf",
+      "description": "Guides, journal des changements, recherches et exploration du code.",
+      "chef": { "nom": "Dominique", "titre": "Chef du pôle Documentation" },
+      "sous_chefs": []
+    },
+    {
+      "id": "divers", "nom": "Divers", "couleur": "#8b949e", "par_defaut": true,
+      "description": "Agents qu'aucune règle ne range encore.",
+      "chef": null,
+      "sous_chefs": []
+    }
+  ],
+  "regles": [
+    { "si": ["test", "recette", "qa", "e2e"], "dans": "description", "vers": "qualite/tests" },
+    { "si": ["relecture", "relire", "revue", "review", "audit"], "dans": "description", "vers": "qualite/relecture" },
+    { "si": ["doc", "readme", "guide", "changelog", "recherche", "research", "explore", "cherche", "find", "search"], "dans": "description", "vers": "docs" },
+    { "si": ["interface", "ui", "ecran", "page", "css", "design", "front"], "dans": "description", "vers": "dev/interface" },
+    { "si": ["api", "serveur", "server", "base de donnees", "database", "backend", "logique", "corrige", "fix", "bug", "ajoute", "add", "implement", "refactor"], "dans": "description", "vers": "dev/coeur" },
+    { "si": ["testeur", "tester"], "dans": "role", "vers": "qualite/tests" },
+    { "si": ["relecteur", "reviewer"], "dans": "role", "vers": "qualite/relecture" },
+    { "si": ["documentaliste", "chercheur", "explorateur", "architecte", "lecteur de pages", "researcher"], "dans": "role", "vers": "docs" },
+    { "si": ["developpeur", "developer", "engineer"], "dans": "role", "vers": "dev" }
+  ],
+  "affectations": {},
+  "noms_roles": {
+    "developpeur": "Développeur",
+    "relecteur-code": "Relecteur de code",
+    "testeur": "Testeur",
+    "documentaliste": "Documentaliste"
+  },
+  "prefixes_roles": {
+    "relecture": "Relecteur de code",
+    "review": "Relecteur de code",
+    "revue": "Relecteur de code",
+    "tests": "Testeur",
+    "docs": "Documentaliste",
+    "recherche": "Chercheur"
+  },
+  "salles": [
+    { "id": "direction", "nom": "Bureau de la direction", "type": "direction" },
+    { "id": "organigramme", "nom": "Organigramme", "type": "organigramme" },
+    { "type": "poles" },
+    { "id": "machines", "nom": "Salle des machines", "type": "machines" },
+    { "id": "reunion", "nom": "Salle de réunion", "type": "reunion" },
+    { "id": "livraison", "nom": "Livraison", "type": "livraison" },
+    { "id": "cafeteria", "nom": "Cafétéria", "type": "cafeteria" },
+    { "id": "archives", "nom": "Archives", "type": "archives" }
+  ]
+}

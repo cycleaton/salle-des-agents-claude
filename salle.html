@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salle des agents</title>
+<style>
+  /* Salle des agents : tout est dessiné en CSS et SVG, aucune ressource externe. */
+  :root {
+    --fond:#11151c; --bandeau:#171c26; --bord:#283041; --texte:#e9ecf2; --doux:#8f98ab;
+    --vert:#3fb950; --jaune:#e3b341; --bleu:#58a6ff; --gris:#6e7681; --orange:#f0883e; --rouge:#f85149; --dispo:#a5b4c8;
+    --sol1:#2a2f3a; --sol2:#262b35; --bois:#a47b52; --bois2:#8c6644;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; }
+  body { background:var(--fond); color:var(--texte); font:14px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif; min-height:100vh; }
+  button { font:inherit; color:inherit; }
+
+  /* ---------- Bandeau du haut ---------- */
+  header { position:sticky; top:0; z-index:20; background:linear-gradient(#1b2130, var(--bandeau)); border-bottom:1px solid var(--bord); }
+  .ligne-haut { display:flex; flex-wrap:wrap; align-items:center; gap:12px 26px; padding:10px 24px 8px; }
+  h1 { margin:0; font-size:20px; font-weight:650; letter-spacing:.3px; white-space:nowrap; }
+  h1 small { display:block; font-size:12px; font-weight:400; color:var(--doux); letter-spacing:0; }
+  .compteurs { display:flex; gap:10px; flex-wrap:wrap; }
+  .compteur { display:flex; align-items:center; gap:9px; padding:5px 14px 5px 10px; border-radius:12px; background:#ffffff08; border:1px solid var(--bord); }
+  .compteur b { font-size:22px; line-height:1; min-width:1.2em; text-align:center; }
+  .compteur span { font-size:12px; color:var(--doux); line-height:1.15; }
+  .compteur i { width:10px; height:10px; border-radius:50%; background:var(--k); box-shadow:0 0 8px var(--k); }
+  .compteur.vif i { animation:pouls 1.2s ease-in-out infinite; }
+  .droite { margin-left:auto; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .programmes { display:flex; gap:8px; flex-wrap:wrap; }
+  .programme { display:flex; align-items:center; gap:8px; padding:6px 12px; border-radius:20px; border:1px solid var(--bord); font-size:13px; color:var(--doux); }
+  .programme i { width:11px; height:11px; border-radius:50%; background:var(--gris); }
+  .programme.actif { color:#ffd8a8; border-color:#f0883e88; background:#f0883e14; }
+  .programme.actif i { background:var(--orange); box-shadow:0 0 10px var(--orange); animation:pouls 1s ease-in-out infinite; }
+  .horloge { font-size:24px; font-weight:300; font-variant-numeric:tabular-nums; letter-spacing:1px; }
+  select, input[type=search] { background:#0d1117; color:var(--texte); border:1px solid var(--bord); border-radius:8px; padding:5px 8px; font:inherit; font-size:12.5px; }
+  .connexion { font-size:12px; color:#ff7b72; display:none; }
+  .connexion.visible { display:inline; }
+
+  /* Plan de l'étage : une porte par salle */
+  nav.plan { display:flex; gap:5px; padding:0 14px 8px; overflow-x:auto; scrollbar-width:thin; }
+  nav.plan button { flex:none; display:flex; align-items:center; gap:7px; cursor:pointer; padding:6px 10px; border-radius:10px 10px 4px 4px;
+                    background:#ffffff06; border:1px solid var(--bord); border-bottom:3px solid var(--p, var(--bord)); color:var(--doux); font-size:13px; white-space:nowrap; }
+  nav.plan button:hover { background:#ffffff10; color:var(--texte); }
+  nav.plan button.active { background:#ffffff18; color:var(--texte); border-color:var(--p, #4a5366); box-shadow:0 0 0 1px var(--p, #4a5366) inset; }
+  nav.plan .ico { font-size:15px; line-height:1; }
+  nav.plan .nb { font-size:11px; font-weight:700; padding:1px 7px; border-radius:10px; background:#ffffff14; color:var(--texte); }
+  nav.plan .nb.vif { background:#3fb95033; color:#7ee787; }
+  nav.plan .nb.alerte { background:#f0883e33; color:#ffb77c; }
+  nav.plan .nb:empty { display:none; }
+
+  .commits { display:flex; align-items:center; gap:10px; padding:6px 24px; background:#0d1117; border-bottom:1px solid var(--bord);
+             font-size:12.5px; overflow:hidden; white-space:nowrap; }
+  .commits > span:first-child { color:var(--doux); flex:none; }
+  .commits ol { display:flex; gap:22px; list-style:none; margin:0; padding:0; overflow:hidden; mask-image:linear-gradient(90deg,#000 85%,transparent); }
+  .commits li { flex:none; }
+  .commits code { color:var(--vert); font-family:Consolas, monospace; margin-right:6px; }
+  .erreur-org { display:none; margin:10px 24px 0; padding:8px 12px; border-radius:8px; background:#f8514922; border:1px solid #f8514966; color:#ffb4ae; font-size:13px; }
+  .erreur-org.visible { display:block; }
+
+  /* ---------- Les salles ---------- */
+  main { padding:16px 24px 40px; }
+  .vue { display:none; }
+  .vue.active { display:block; animation:entree .25s ease both; }
+  @keyframes entree { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  .salle { position:relative; border-radius:18px; border:1px solid var(--bord); overflow:hidden; margin-bottom:18px;
+           background:
+             repeating-linear-gradient(90deg, transparent 0 79px, #ffffff06 79px 80px),
+             repeating-linear-gradient(0deg, transparent 0 79px, #ffffff06 79px 80px),
+             linear-gradient(135deg, var(--sol1), var(--sol2)); }
+  .salle.moquette { background:radial-gradient(circle at 30% 20%, #3a2f3f, #2a2430 70%); }
+  .salle.carrelage { background:repeating-conic-gradient(#2b313c 0 25%, #262b34 0 50%) 0 0/40px 40px; }
+  .salle.beton { background:linear-gradient(135deg,#23272e,#1d2026); }
+  .mur { height:46px; background:linear-gradient(#3a4252, #313847); border-bottom:6px solid #1f2430; display:flex; align-items:center;
+         justify-content:space-between; padding:0 22px; gap:16px; }
+  .fenetres { display:flex; gap:14px; flex:1; max-width:55%; }
+  .fenetres i { flex:1; height:26px; border-radius:3px; border:3px solid #596273;
+                background:linear-gradient(160deg, #9ec9ff55, #5c8fd033 45%, #ffffff22 50%, #5c8fd022 55%); }
+  .enseigne { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#c9d1e0; background:#1f2430; padding:5px 12px; border-radius:6px;
+              border:1px solid #4a5366; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .interieur { padding:22px 24px 26px; }
+  .vide { text-align:center; color:var(--doux); padding:26px 10px; font-size:14.5px; }
+  .note { color:var(--doux); font-size:13px; margin:4px 0 0; }
+  .note a, a.lien { color:var(--bleu); cursor:pointer; text-decoration:underline; }
+
+  /* Zone d'un pôle : cloison de couleur et nom peint au sol */
+  .zone { position:relative; margin:0 0 22px; padding:34px 18px 18px; border:2px dashed color-mix(in srgb, var(--z) 55%, transparent);
+          border-radius:16px; background:color-mix(in srgb, var(--z) 5%, transparent); }
+  .zone > .sol { position:absolute; top:-1px; left:18px; transform:translateY(-50%); font-size:12.5px; font-weight:700; letter-spacing:2.5px;
+                 text-transform:uppercase; padding:4px 14px; border-radius:6px; background:#151a23; border:2px solid var(--z); color:var(--z); }
+  .zone > .sol small { letter-spacing:0; font-weight:400; text-transform:none; color:var(--doux); margin-left:8px; }
+  .zone > .resume { position:absolute; top:6px; right:16px; font-size:12px; color:var(--doux); }
+  .encadrement { display:flex; flex-wrap:wrap; gap:16px 22px; align-items:flex-end; padding-bottom:14px; margin-bottom:14px;
+                 border-bottom:6px solid #1f243088; }
+  .encadrement .poste { width:226px; }
+  .encadrement .poste.grand { width:300px; }
+  .equipe { margin-top:12px; }
+  .equipe > h4 { margin:0 0 4px; font-size:12px; font-weight:600; color:var(--z); text-transform:uppercase; letter-spacing:1.2px; display:flex; gap:10px; align-items:baseline; }
+  .equipe > h4 span { color:var(--doux); text-transform:none; letter-spacing:0; font-weight:400; }
+
+  .plateau { display:grid; grid-template-columns:repeat(auto-fill, minmax(232px, 1fr)); gap:22px 20px; }
+
+  /* ---------- Un poste de travail ---------- */
+  .poste { position:relative; cursor:pointer; border-radius:14px; padding:6px 6px 10px; transition:background .25s, transform .25s;
+           animation:arrivee .5s ease both; outline:none; }
+  .poste:hover, .poste:focus-visible { background:#ffffff0a; transform:translateY(-2px); }
+  .poste.choisi { background:#ffffff12; box-shadow:0 0 0 2px var(--c) inset; }
+  @keyframes arrivee { from { opacity:0; transform:translateY(14px) scale(.97); } to { opacity:1; transform:none; } }
+  .poste .meuble { position:relative; }
+  .poste svg.plan { display:block; width:100%; height:auto; overflow:visible; }
+  .plaque { display:none; position:absolute; left:50%; top:47%; transform:translate(-50%,-50%); z-index:1; white-space:nowrap; font-size:10.5px;
+            font-weight:700; letter-spacing:.5px; padding:2px 9px; border-radius:3px; color:#3b2a10;
+            background:linear-gradient(#f3d98b,#c9a24a); border:1px solid #8a6a26; box-shadow:0 2px 4px #0007; }
+  .poste.a-plaque .plaque { display:block; }
+  .poste.grand .bureau { fill:#7a5536; } .poste.grand .etiquette { border-top-width:4px; }
+
+  .badge { position:absolute; top:4px; left:8px; z-index:2; font-size:11px; font-weight:600; padding:2px 9px 2px 7px; border-radius:20px;
+           background:#0d1117dd; border:1px solid var(--k); color:var(--k); display:flex; align-items:center; gap:5px; }
+  .badge::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--k); }
+  .travaille { --k:var(--vert); } .reflechit { --k:var(--jaune); } .pause { --k:var(--bleu); }
+  .termine { --k:#56d364; } .arrete { --k:var(--gris); } .dispo { --k:var(--dispo); }
+  .poste.travaille .badge::before { animation:pouls 1s ease-in-out infinite; }
+
+  .etiquette { margin-top:4px; padding:8px 10px; border-radius:10px; background:#0d1117cc; border:1px solid var(--bord);
+               border-top:3px solid var(--c); }
+  .etiquette .tache { font-weight:650; font-size:14px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:2.5em; }
+  .etiquette .role { color:var(--c); font-size:12.5px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .etiquette .infos { color:var(--doux); font-size:12px; margin-top:3px; }
+  .etiquette .action { margin-top:6px; font-family:Consolas, "Cascadia Mono", monospace; font-size:11.5px; color:#c9d1d9; background:#ffffff08;
+                       border-radius:6px; padding:4px 7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .poste.travaille .action::after { content:"▌"; color:var(--c); animation:clignote 1s steps(1) infinite; margin-left:2px; }
+
+  /* Mobilier (SVG) */
+  .bureau { fill:var(--bois); stroke:#6b4c30; stroke-width:1.5; }
+  .bureau-ombre { fill:#0006; }
+  .bureau-reflet { fill:url(#reflet); }
+  .papier { fill:#f4f1e8; stroke:#c8c2b0; stroke-width:.6; }
+  .papier-ligne { stroke:#9aa3b5; stroke-width:1; }
+  .cadre { fill:#1b1f27; stroke:#0a0c10; stroke-width:1.2; }
+  .pied { fill:#30353f; }
+  .fond-ecran { fill:#0b1622; }
+  .clavier { fill:#d9dde5; stroke:#9aa1ad; stroke-width:.8; }
+  .touche { fill:#b6bcc8; }
+  .souris { fill:#e5e8ee; stroke:#9aa1ad; stroke-width:.8; }
+  .assise { fill:#3b414d; stroke:#262a33; stroke-width:2; }
+  .dossier { fill:none; stroke:#2c313b; stroke-width:7; stroke-linecap:round; }
+  .roulette { fill:#1d2129; }
+  .epaules { fill:var(--c); stroke:#0005; stroke-width:1; }
+  .manche { fill:none; stroke:var(--c); stroke-width:8; stroke-linecap:round; }
+  .peau { fill:var(--peau); }
+  .cheveux { fill:var(--cheveux); }
+  .tasse-corps { fill:#fafafa; stroke:#bbb; stroke-width:1; }
+  .cafe { fill:#6b3f1f; }
+  .vapeur { fill:none; stroke:#ffffffaa; stroke-width:1.4; stroke-linecap:round; }
+  .bulle-forme { fill:#fff; stroke:#d0d7de; stroke-width:1; }
+  .point { fill:#57606a; }
+  .zzz { fill:#bcd7ff; font:bold 10px "Segoe UI", sans-serif; }
+
+  /* Par défaut tout est caché ; chaque statut montre ce qui le concerne. */
+  .bulle, .tasse, .bras-croises, .zzz, .coche, .stop, .pile, .veille, .ecran-eteint { display:none; }
+
+  /* travaille : il tape, l'écran défile */
+  .travaille .lignes { animation:defile 2.4s linear infinite; }
+  .travaille .main-g { animation:tape .22s ease-in-out infinite alternate; }
+  .travaille .main-d { animation:tape .22s ease-in-out .11s infinite alternate; }
+  .travaille .tete { animation:hoche 1.8s ease-in-out infinite; }
+  .travaille .halo { opacity:1; animation:lueur 2s ease-in-out infinite; }
+
+  /* réfléchit : bulle de pensée, tête qui penche */
+  .reflechit .bulle { display:inline; animation:flotte 2.6s ease-in-out infinite; }
+  .reflechit .point { animation:pense 1.4s ease-in-out infinite; }
+  .reflechit .point:nth-child(2) { animation-delay:.2s; } .reflechit .point:nth-child(3) { animation-delay:.4s; }
+  .reflechit .tete { animation:penche 3s ease-in-out infinite; transform-box:fill-box; transform-origin:50% 100%; }
+  .reflechit .curseur { animation:clignote 1s steps(1) infinite; }
+
+  /* disponible : assis, écran calme, une tasse à portée de main */
+  .dispo .tasse { display:inline; }
+  .dispo .vapeur { display:none; }
+  .dispo .main-g, .dispo .main-d { transform:translateY(4px); }
+
+  /* terminé / arrêté (archives) */
+  .termine .perso, .arrete .perso, .termine .papiers, .arrete .papiers, .termine .lignes, .arrete .lignes { display:none; }
+  .termine .pile, .arrete .pile, .termine .ecran-eteint, .arrete .ecran-eteint { display:inline; }
+  .termine .chaise, .arrete .chaise { transform:translateY(-12px); }
+  .termine .coche { display:inline; animation:pop .6s cubic-bezier(.2,1.6,.4,1) both; transform-box:fill-box; transform-origin:center; }
+  .arrete .stop { display:inline; }
+  .halo { opacity:0; transition:opacity .4s; }
+
+  @keyframes defile { from { transform:translateY(0); } to { transform:translateY(-48px); } }
+  @keyframes tape { from { transform:translateY(0); } to { transform:translateY(-3px); } }
+  @keyframes hoche { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-1.2px); } }
+  @keyframes penche { 0%,100% { transform:rotate(-6deg); } 50% { transform:rotate(6deg); } }
+  @keyframes flotte { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-3px); } }
+  @keyframes pense { 0%,100% { opacity:.25; } 50% { opacity:1; } }
+  @keyframes vapeur { 0% { opacity:0; transform:translateY(3px); } 40% { opacity:1; } 100% { opacity:0; transform:translateY(-7px); } }
+  @keyframes dort { 0% { opacity:0; transform:translate(0,0); } 30% { opacity:1; } 100% { opacity:0; transform:translate(8px,-14px); } }
+  @keyframes pop { from { transform:scale(0); } to { transform:scale(1); } }
+  @keyframes lueur { 0%,100% { opacity:.55; } 50% { opacity:1; } }
+  @keyframes pouls { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.45; transform:scale(.8); } }
+  @keyframes clignote { 50% { opacity:0; } }
+  @keyframes balance { 0%,100% { transform:rotate(-4deg); } 50% { transform:rotate(4deg); } }
+  @keyframes goutte { 0% { transform:translateY(0); opacity:1; } 100% { transform:translateY(10px); opacity:0; } }
+
+  /* ---------- Cartes génériques (tableaux, listes) ---------- */
+  .grille { display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:18px; }
+  .carte { background:#0d1117d9; border:1px solid var(--bord); border-radius:14px; padding:14px 16px; border-top:3px solid var(--c, var(--bord)); }
+  .carte h3 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:1.2px; color:var(--doux); font-weight:650; display:flex; justify-content:space-between; gap:10px; }
+  .carte h3 small { text-transform:none; letter-spacing:0; font-weight:400; }
+  .carte .gros { font-size:20px; font-weight:650; line-height:1.25; }
+  .liste { list-style:none; margin:0; padding:0; font-size:13px; }
+  .liste li { padding:6px 0; border-bottom:1px dashed #262d3a; display:flex; gap:10px; align-items:baseline; }
+  .liste li:last-child { border-bottom:none; }
+  .liste .h { flex:none; color:#6e7a90; font-family:Consolas, monospace; font-size:12px; }
+  .liste code { color:var(--vert); font-family:Consolas, monospace; flex:none; }
+  .pastille { display:inline-block; flex:none; font-size:11px; font-weight:700; padding:1px 8px; border-radius:10px; background:#ffffff12; color:var(--doux); white-space:nowrap; }
+  .pastille.ok { background:#3fb95026; color:#7ee787; } .pastille.ko { background:#f8514926; color:#ffa198; }
+  .pastille.cours { background:#e3b34126; color:#f2cc60; } .pastille.partiel { background:#58a6ff22; color:#9ecbff; }
+  .pastille.absent { background:#f0883e22; color:#ffb77c; }
+  .lampe { display:inline-block; width:16px; height:16px; border-radius:50%; background:var(--gris); vertical-align:-2px; margin-right:8px; }
+  .lampe.on { background:var(--orange); box-shadow:0 0 14px var(--orange); animation:pouls 1s ease-in-out infinite; }
+  .lampe.vert { background:var(--vert); box-shadow:0 0 10px var(--vert); }
+  .barre { height:8px; border-radius:4px; background:#ffffff10; overflow:hidden; margin-top:4px; }
+  .barre i { display:block; height:100%; background:var(--c, var(--bleu)); border-radius:4px; }
+
+  /* ---------- Bureau de la direction ---------- */
+  .direction-postes { display:flex; flex-wrap:wrap; gap:26px; justify-content:center; padding-bottom:18px; margin-bottom:18px; border-bottom:6px solid #1f243088; }
+  .direction-postes .poste { width:320px; }
+
+  /* ---------- Organigramme ---------- */
+  .org { padding:8px 4px 20px; overflow-x:auto; }
+  .org-haut { display:flex; flex-direction:column; align-items:center; }
+  .org-trait { width:2px; height:22px; background:#4a5366; }
+  .org-poles { position:relative; display:grid; grid-template-columns:repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap:18px 14px; padding-top:22px; border-top:2px solid #4a5366; margin-top:0; }
+  .org-pole { position:relative; min-width:0; border:1px solid var(--bord); border-top:4px solid var(--c); border-radius:12px; background:#0d111788; padding:10px; }
+  .org-pole::before { content:""; position:absolute; top:-26px; left:50%; width:2px; height:22px; background:#4a5366; }
+  .org-pole > h3 { margin:0 0 8px; font-size:14px; color:var(--c); text-align:center; letter-spacing:.5px; }
+  .org-pole > h3 small { display:block; color:var(--doux); font-weight:400; font-size:11.5px; }
+  .org-equipe { margin:10px 0 0 10px; padding-left:12px; border-left:2px solid color-mix(in srgb, var(--c) 45%, transparent); }
+  .org-equipe > .carte-poste { margin-left:-12px; }
+  .org-agents { list-style:none; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:5px; }
+  .org-agents li { position:relative; }
+  .org-agents li::before { content:""; position:absolute; left:-12px; top:16px; width:10px; height:2px; background:color-mix(in srgb, var(--c) 45%, transparent); }
+  .carte-poste, .carte-agent { display:block; width:100%; min-width:0; text-align:left; cursor:pointer; border-radius:10px; border:1px solid var(--bord); background:#151a23; padding:7px 10px; }
+  .carte-poste:hover, .carte-agent:hover { border-color:var(--c); background:#1b2130; }
+  .carte-poste { border-left:4px solid var(--c); }
+  .carte-poste.principal { width:min(360px, 100%); text-align:center; border-left-width:1px; border-top:4px solid var(--c); padding:10px 14px; }
+  .carte-poste b, .carte-agent b { display:block; font-size:13px; line-height:1.25; }
+  .carte-poste small, .carte-agent small { display:block; color:var(--doux); font-size:11.5px; }
+  .carte-poste .etat, .carte-agent code { display:flex; gap:6px; align-items:center; margin-top:3px; font-size:11.5px; color:#c9d1d9; }
+  .carte-poste.principal .etat { justify-content:center; }
+  .carte-agent code { font-family:Consolas, monospace; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+  .rond { flex:none; display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--k); box-shadow:0 0 6px var(--k); }
+  .travaille .rond { animation:pouls 1s ease-in-out infinite; }
+  .carte-agent .tete-carte { display:flex; gap:7px; align-items:flex-start; }
+  .carte-agent .tete-carte .rond { margin-top:4px; }
+  details.replie { margin-top:6px; }
+  details.replie > summary { cursor:pointer; font-size:12px; color:var(--doux); list-style:none; }
+  details.replie > summary::before { content:"▸ "; }
+  details.replie[open] > summary::before { content:"▾ "; }
+  details.replie > summary::-webkit-details-marker { display:none; }
+  .carte-agent.fini { opacity:.8; padding:5px 9px; }
+  .carte-agent.fini code { display:none; }
+
+  /* ---------- Cafétéria ---------- */
+  .cafeteria { display:grid; grid-template-columns:240px 1fr; gap:24px; align-items:start; }
+  .comptoir svg { width:100%; height:auto; }
+  .tablee { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:18px 14px; }
+  .client { cursor:pointer; text-align:center; border-radius:12px; padding:6px; transition:background .2s; }
+  .client:hover { background:#ffffff0c; }
+  .client svg { width:120px; height:auto; display:block; margin:0 auto; overflow:visible; }
+  .client .corps { animation:balance 4s ease-in-out infinite; transform-box:fill-box; transform-origin:50% 80%; }
+  .client.arrete .corps { animation:none; opacity:.75; }
+  .client.arrete .zzz { display:inline; } .client.arrete .vapeur { display:none; }
+  .client .zzz text { animation:dort 3s ease-in-out infinite; opacity:0; }
+  .client .zzz text:nth-child(2) { animation-delay:1s; } .client .zzz text:nth-child(3) { animation-delay:2s; }
+  .client .vapeur { animation:vapeur 2.2s ease-in-out infinite; }
+  .client .vapeur + .vapeur { animation-delay:.7s; }
+  .client .nom { font-weight:650; font-size:13px; line-height:1.25; margin-top:4px; }
+  .client .qui { font-size:11.5px; color:var(--c); }
+  .client .depuis { font-size:11.5px; color:var(--doux); }
+  .machine .goutte { animation:goutte 1.2s ease-in infinite; }
+
+  /* ---------- Archives ---------- */
+  .recherche { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+  .recherche input { min-width:min(420px, 100%); font-size:14px; padding:8px 12px; }
+  .rayon { margin-bottom:18px; }
+  .rayon > h3 { margin:0 0 8px; font-size:14px; color:var(--c); border-bottom:2px solid var(--c); padding-bottom:4px; display:flex; justify-content:space-between; }
+  .rayon > h3 small { color:var(--doux); font-weight:400; }
+  .classeurs { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:8px; }
+  .classeurs .carte-agent { border-left:4px solid var(--c); }
+
+  /* ---------- Réunion et livraison ---------- */
+  .tableau-blanc { background:linear-gradient(#f6f7f9,#e9ecf1); color:#1f2328; border-radius:12px; padding:16px 18px; border:8px solid #9aa3b5; box-shadow:0 6px 18px #0008; }
+  .tableau-blanc h3 { color:#57606a; }
+  .tableau-blanc .liste li { border-bottom-color:#d0d7de; }
+  .tableau-blanc .rang { flex:none; width:26px; height:26px; border-radius:50%; background:#1f6feb; color:#fff; font-weight:700; display:grid; place-items:center; font-size:12.5px; }
+  .tableau-blanc .detail { color:#57606a; font-size:12px; }
+  .tableau-blanc .pastille { background:#eaeef2; color:#57606a; }
+  .tableau-blanc .pastille.ok { background:#dafbe1; color:#1a7f37; } .tableau-blanc .pastille.partiel { background:#ddf4ff; color:#0969da; }
+  .tableau-blanc .pastille.absent { background:#fff1e5; color:#bc4c00; } .tableau-blanc .pastille.cours { background:#fff8c5; color:#9a6700; }
+  .frise { list-style:none; margin:0; padding:0 0 0 18px; border-left:3px solid #3a4356; }
+  .frise li { position:relative; padding:0 0 14px 12px; }
+  .frise li::before { content:""; position:absolute; left:-27px; top:3px; width:14px; height:14px; border-radius:50%; background:#3a4356; border:3px solid var(--fond); }
+  .frise li.livree::before { background:var(--vert); }
+  .frise li:first-child::before { box-shadow:0 0 0 4px #3fb95044; }
+  .frise .v { font-weight:700; font-size:15px; } .frise .d { color:var(--doux); font-size:12px; margin-left:8px; }
+  .frise .t { font-size:13px; color:#c9d1d9; }
+  .galerie { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:12px; }
+  .galerie figure { margin:0; background:#0d1117; border:1px solid var(--bord); border-radius:10px; overflow:hidden; }
+  .galerie img { display:block; width:100%; aspect-ratio:4/3; object-fit:contain; background:#1b1f27; }
+  .galerie figcaption { font-size:11.5px; color:var(--doux); padding:5px 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  /* ---------- Panneau latéral ---------- */
+  #voile { position:fixed; inset:0; background:#0008; opacity:0; pointer-events:none; transition:opacity .25s; z-index:30; }
+  #voile.ouvert { opacity:1; pointer-events:auto; }
+  aside { position:fixed; top:0; right:0; bottom:0; width:min(460px, 100vw); background:#151a23; border-left:1px solid var(--bord);
+          z-index:31; transform:translateX(102%); transition:transform .3s ease; overflow-y:auto; padding:20px 22px 40px; box-shadow:-20px 0 40px #0006; }
+  aside.ouvert { transform:none; }
+  aside .fermer { position:absolute; top:12px; right:14px; background:none; border:1px solid var(--bord); color:var(--texte); border-radius:8px;
+                  width:34px; height:34px; font-size:18px; cursor:pointer; }
+  aside h2 { margin:6px 40px 4px 0; font-size:19px; line-height:1.25; }
+  aside .role { color:var(--c); font-size:14px; }
+  aside .statut { display:inline-flex; align-items:center; gap:6px; margin-top:10px; padding:3px 11px; border-radius:20px; border:1px solid var(--k); color:var(--k); font-size:12.5px; font-weight:600; }
+  aside .statut::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--k); }
+  aside dl { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; margin:16px 0 4px; font-size:13px; }
+  aside dt { color:var(--doux); } aside dd { margin:0; word-break:break-word; }
+  aside h3 { font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--doux); margin:20px 0 8px; font-weight:600; }
+  aside ul { list-style:none; margin:0; padding:0; font-size:13px; }
+  aside li { padding:5px 0; border-bottom:1px dashed #262d3a; display:flex; gap:10px; }
+  aside li .h { flex:none; color:#6e7a90; font-family:Consolas, monospace; font-size:12px; padding-top:1px; }
+  aside .puces { display:flex; flex-wrap:wrap; gap:6px; }
+  aside .puces span { font-size:12px; padding:3px 8px; border-radius:6px; background:#ffffff0d; font-family:Consolas, monospace; }
+  aside .commit code { color:var(--vert); font-family:Consolas, monospace; margin-right:6px; }
+  aside .message { font-size:13px; color:#c9d1d9; background:#0d1117; border-left:3px solid var(--c); padding:10px 12px; border-radius:6px; white-space:pre-wrap; }
+  aside .rien { color:var(--doux); font-size:13px; font-style:italic; }
+  aside .carte-agent { margin-bottom:6px; }
+
+  footer { color:var(--doux); font-size:12px; padding:0 24px 84px; }
+
+  /* ---------- Téléphone ---------- */
+  @media (max-width:1700px) { nav.plan button { font-size:12.5px; padding:5px 8px; } }
+  @media (max-width:700px) {
+    .ligne-haut { padding:8px 12px; gap:8px; }
+    h1 { font-size:16px; }
+    .compteur { padding:3px 8px 3px 7px; } .compteur b { font-size:17px; }
+    .horloge { font-size:17px; }
+    .droite { margin-left:0; gap:10px; }
+    nav.plan { padding:0 8px 6px; }
+    nav.plan button { padding:5px 9px; font-size:12px; }
+    main { padding:10px 8px 30px; }
+    .commits { padding:5px 12px; }
+    .interieur { padding:16px 10px 16px; }
+    .zone { padding:30px 8px 12px; }
+    .plateau { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:14px 10px; }
+    .encadrement, .direction-postes { gap:12px 8px; }
+    .encadrement .poste, .encadrement .poste.grand, .direction-postes .poste { width:calc(50% - 4px); min-width:0; }
+    .zone > .sol { position:static; transform:none; display:block; margin:-18px 0 4px; }
+    .zone > .sol small { display:block; margin:2px 0 0; }
+    .zone > .resume { position:static; margin-bottom:8px; }
+    .plaque { font-size:9px; padding:1px 5px; }
+    .etiquette .tache { font-size:12.5px; }
+    .fenetres { max-width:35%; }
+    .enseigne { font-size:10px; letter-spacing:1px; }
+    .grille { grid-template-columns:1fr; }
+    .cafeteria { grid-template-columns:1fr; }
+    .comptoir { max-width:220px; margin:0 auto; }
+    .tablee { grid-template-columns:repeat(auto-fill, minmax(135px, 1fr)); }
+    .client svg { width:96px; }
+    .org-poles { border-top:none; grid-template-columns:minmax(0, 1fr); }
+    .org { overflow-x:visible; }
+    .org-pole::before { display:none; }
+  }
+  /* ---------- Chat avec Claude ---------- */
+  #chatBouton { position:fixed; right:22px; bottom:22px; z-index:40; display:flex; align-items:center; gap:10px; padding:12px 20px 12px 16px;
+                border-radius:30px; border:1px solid #d97757; background:linear-gradient(#e08a6a, #c8623f); color:#fff; font-size:15px; font-weight:600;
+                cursor:pointer; box-shadow:0 8px 24px #0009; }
+  #chatBouton:hover { filter:brightness(1.08); }
+  #chatBouton svg { width:20px; height:20px; flex:none; }
+  #chatBouton .pastille { display:none; min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:#fff; color:#c8623f; font-size:12px; line-height:20px; text-align:center; }
+  #chatBouton.nonlu .pastille { display:block; }
+  #chatBouton.occupe::after { content:""; width:9px; height:9px; border-radius:50%; background:#fff; animation:pouls 1.2s ease-in-out infinite; }
+  #chat { position:fixed; right:22px; bottom:22px; z-index:41; width:min(460px, calc(100vw - 16px)); height:min(680px, calc(100vh - 16px)); display:none; flex-direction:column;
+          background:#151a23; border:1px solid var(--bord); border-radius:16px; box-shadow:0 20px 60px #000b; overflow:hidden; }
+  #chat.ouvert { display:flex; }
+  #chat .tete { display:flex; align-items:center; gap:10px; padding:12px 14px; background:linear-gradient(#1b2130, var(--bandeau)); border-bottom:1px solid var(--bord); }
+  #chat .tete b { font-size:15.5px; }
+  #chat .tete small { display:block; font-size:12px; font-weight:400; color:var(--doux); }
+  #chat .tete .rond { width:34px; height:34px; flex:none; border-radius:50%; background:#d97757; display:grid; place-items:center; color:#fff; font-weight:700; }
+  #chat .tete .titre { flex:1; min-width:0; line-height:1.2; }
+  #chat .tete button { background:none; border:1px solid var(--bord); border-radius:8px; height:32px; padding:0 10px; font-size:12.5px; cursor:pointer; color:var(--texte); }
+  #chat .tete button:hover { background:#ffffff10; }
+  #chatFil { flex:1; overflow-y:auto; padding:14px 14px 6px; display:flex; flex-direction:column; gap:10px; }
+  #chatFil .vide { margin:auto; text-align:center; color:var(--doux); font-size:13.5px; max-width:300px; }
+  .bulle { max-width:88%; padding:9px 13px; border-radius:14px; font-size:14px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .bulle time { display:block; margin-top:3px; font-size:10.5px; opacity:.55; }
+  .bulle.vous { align-self:flex-end; background:#2f6feb; color:#fff; border-bottom-right-radius:4px; }
+  .bulle.claude { align-self:flex-start; background:#212836; border:1px solid var(--bord); border-bottom-left-radius:4px; }
+  .bulle.info, .bulle.erreur { align-self:center; max-width:96%; font-size:12.5px; color:var(--doux); background:none; border:1px dashed var(--bord); text-align:center; }
+  .bulle.erreur { color:#ffb1ab; border-color:#f8514966; }
+  .bulle code { font-family:Consolas, monospace; font-size:12.5px; background:#0d1117; padding:1px 5px; border-radius:4px; }
+  .bulle pre { margin:6px 0; padding:8px 10px; background:#0d1117; border-radius:8px; font:12px/1.4 Consolas, monospace; overflow-x:auto; white-space:pre; }
+  #chatEtat { display:none; align-items:center; gap:9px; padding:7px 14px; font-size:12.5px; color:var(--jaune); border-top:1px solid var(--bord); }
+  #chatEtat.visible { display:flex; }
+  #chatEtat i { width:8px; height:8px; flex:none; border-radius:50%; background:var(--jaune); animation:pouls 1.2s ease-in-out infinite; }
+  #chatEtat span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #chatEtat button { background:none; border:1px solid #f8514988; color:#ffb1ab; border-radius:8px; padding:3px 10px; font-size:12px; cursor:pointer; }
+  #chatSaisie { display:flex; gap:8px; align-items:flex-end; padding:10px 12px 12px; border-top:1px solid var(--bord); background:#11151c; }
+  #chatTexte { flex:1; resize:none; min-height:42px; max-height:150px; padding:10px 12px; border-radius:12px; border:1px solid var(--bord); background:#0d1117;
+               color:var(--texte); font:inherit; font-size:14.5px; outline:none; }
+  #chatTexte:focus { border-color:#d97757; }
+  #chatEnvoyer { height:42px; padding:0 16px; border-radius:12px; border:none; background:#d97757; color:#fff; font-weight:600; cursor:pointer; }
+  #chatEnvoyer:disabled { opacity:.45; cursor:default; }
+  @media (max-width:700px) {
+    #chatBouton { right:12px; bottom:12px; padding:11px 16px 11px 13px; }
+    #chat { right:0; bottom:0; width:100vw; height:100vh; height:100dvh; border-radius:0; border:none; }
+  }
+  @media (prefers-reduced-motion:reduce) { * { animation-duration:3s !important; } }
+</style>
+</head>
+<body>
+<!-- Dégradé partagé par tous les bureaux -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="reflet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<header>
+  <div class="ligne-haut">
+    <h1><span id="titre">Salle des agents</span><small id="sousTitre">Claude Code et ses agents, en direct</small></h1>
+    <div class="compteurs">
+      <div class="compteur travaille vif"><i></i><b id="nTravaille">–</b><span>au<br>travail</span></div>
+      <div class="compteur reflechit"><i></i><b id="nReflechit">–</b><span>réfléchit</span></div>
+      <div class="compteur pause"><i></i><b id="nPause">–</b><span>à la<br>cafétéria</span></div>
+      <div class="compteur termine"><i></i><b id="nTermine">–</b><span>terminés</span></div>
+    </div>
+    <div class="droite">
+      <div class="programmes" id="programmes" title="Programmes surveillés (config.json, machines.processus)"></div>
+      <label><select id="fenetre" title="Agents affichés">
+        <option value="6">6 dernières heures</option>
+        <option value="24">24 dernières heures</option>
+        <option value="72">3 derniers jours</option>
+        <option value="0">Depuis le début</option>
+      </select></label>
+      <span class="connexion" id="connexion">connexion perdue…</span>
+      <div class="horloge" id="horloge">--:--:--</div>
+    </div>
+  </div>
+  <nav class="plan" id="plan" aria-label="Plan de l'étage"></nav>
+</header>
+<div class="commits"><span>Derniers commits du projet :</span><ol id="commits"></ol></div>
+<div class="erreur-org" id="erreurOrg"></div>
+
+<main id="vues">
+  <div class="vide" id="chargement">Lecture des journaux des agents… (jusqu'à une minute au premier démarrage du serveur)</div>
+</main>
+<footer>Mise à jour automatique toutes les 5 secondes · clic sur un bureau, une personne ou une carte pour le détail · l'organisation se modifie dans organisation.json, les réglages dans config.json · Salle des agents Claude, projet libre et non officiel, sans lien avec Anthropic</footer>
+
+<div id="voile"></div>
+<aside id="panneau" aria-live="polite"></aside>
+
+<button id="chatBouton" type="button" title="Écrire à Claude, le chef de projet">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+  <span>Parler à Claude</span><span class="pastille" id="chatPastille"></span>
+</button>
+<section id="chat" aria-label="Chat avec Claude">
+  <div class="tete">
+    <div class="rond">C</div>
+    <div class="titre"><b>Claude</b><small id="chatSous">chef de projet — écrivez-lui directement</small></div>
+    <button type="button" id="chatNouveau" title="Efface la conversation et repart de zéro">Nouvelle</button>
+    <button type="button" id="chatFermer" title="Fermer" aria-label="Fermer le chat">✕</button>
+  </div>
+  <div id="chatFil" aria-live="polite"></div>
+  <div id="chatEtat"><i></i><span id="chatAction"></span><button type="button" id="chatArreter">Arrêter</button></div>
+  <form id="chatSaisie">
+    <textarea id="chatTexte" rows="1" placeholder="Votre message à Claude…" maxlength="8000"></textarea>
+    <button id="chatEnvoyer" type="submit">Envoyer</button>
+  </form>
+</section>
+
+<script>
+"use strict";
+const RAFRAICHIR_MS = 5000;
+const LIBELLES = { "travaille": "travaille", "réfléchit": "réfléchit", "en pause": "en pause", "terminé": "terminé", "arrêté": "interrompu",
+                   "supervise": "supervise", "disponible": "disponible", "direction": "direction" };
+const CLASSES = { "travaille": "travaille", "réfléchit": "reflechit", "en pause": "pause", "terminé": "termine", "arrêté": "arrete",
+                  "supervise": "travaille", "disponible": "dispo", "direction": "dispo" };
+const AU_BUREAU = new Set(["travaille", "réfléchit"]);
+const A_LA_PAUSE = new Set(["en pause", "arrêté"]);
+const CHEVEUX = ["#2b1d14", "#4a3020", "#0f0f10", "#8a5a2b", "#c9a15a", "#9c3b1e", "#6d6d6d", "#3b2a4a"];
+const PEAUX = ["#f2c9a0", "#e0ac7e", "#c68c5c", "#8d5a3b", "#f6d5b8", "#a86d45"];
+const ICONES = { direction: "★", organigramme: "⌘", poles: "▦", machines: "⚙", reunion: "☷", livraison: "⇪", cafeteria: "☕", archives: "▤" };
+
+const postes = new Map();      // id -> élément bureau (réutilisé d'un rafraîchissement à l'autre : les animations ne repartent pas de zéro)
+const clients = new Map();     // id -> personne dessinée à la cafétéria
+let E = null;                  // dernier état reçu
+let choisi = null;
+let salleActive = decodeURIComponent(location.hash.slice(1)) || localStorage.getItem("salle.active") || "direction";
+const ouverts = new Set(JSON.parse(localStorage.getItem("salle.replis") || "[]"));   // groupes « terminés » dépliés
+const signatures = {};          // évite de reconstruire une salle qui n'a pas changé
+
+/* ---------- Petits utilitaires ---------- */
+function hachage(texte) { let h = 2166136261; for (const c of texte) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function aleatoire(graine) { let s = graine || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
+function duree(s) {
+  if (s == null) return "–";
+  if (s < 60) return s + " s";
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + " min";
+  const h = Math.floor(m / 60);
+  return h + " h " + String(m % 60).padStart(2, "0");
+}
+const heure = t => t ? new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
+const dateHeure = t => t ? new Date(t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "–";
+function el(balise, classe, texte) { const e = document.createElement(balise); if (classe) e.className = classe; if (texte != null) e.textContent = texte; return e; }
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sansAccents = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const pluriel = (n, mot, motPluriel) => n + " " + (n > 1 ? (motPluriel || mot + "s") : mot);
+const agent = id => E && E.agents.find(a => a.id === id);
+const pole = id => E && E.organisation.poles.find(p => p.id === id);
+function classePastille(t) {
+  const s = sansAccents(t);
+  if (s.startsWith("ko")) return "ko";
+  if (s.startsWith("ok") || s.includes("deja fait") || s.includes("accepte")) return "ok";
+  if (s.includes("en cours")) return "cours";
+  if (s.includes("partiel")) return "partiel";
+  if (s.includes("absent")) return "absent";
+  return "";
+}
+
+/* ---------- Dessin d'un bureau (vue de dessus) ---------- */
+function dessin(id) {
+  const r = aleatoire(hachage(id));
+  const couleursCode = ["#7ee787", "#79c0ff", "#d2a8ff", "#ffa657", "#c9d1d9", "#c9d1d9", "#8b949e"];
+  let lignes = "";
+  const motif = [];
+  for (let i = 0; i < 12; i++) motif.push([3 + Math.floor(r() * 4) * 4, 14 + Math.floor(r() * 46), couleursCode[Math.floor(r() * couleursCode.length)]]);
+  for (let k = 0; k < 2; k++) motif.forEach(([x, l, c], i) => { lignes += `<rect x="${x}" y="${3 + (k * 12 + i) * 4}" width="${l}" height="2" rx="1" fill="${c}" opacity=".85"/>`; });
+  const papierRot = Math.round(r() * 20 - 10);
+  return `
+  <svg class="plan" viewBox="0 0 200 150" aria-hidden="true">
+    <rect class="bureau-ombre" x="15" y="7" width="176" height="72" rx="8"/>
+    <rect class="bureau" x="12" y="3" width="176" height="72" rx="8"/>
+    <rect class="bureau-reflet" x="12" y="3" width="176" height="72" rx="8"/>
+    <ellipse class="halo" cx="100" cy="30" rx="56" ry="30" fill="var(--c)" opacity="0" style="filter:blur(10px);mix-blend-mode:screen" />
+    <g class="papiers">
+      <rect class="papier" x="20" y="38" width="22" height="29" rx="1" transform="rotate(${papierRot - 8} 31 52)"/>
+      <rect class="papier" x="27" y="41" width="22" height="29" rx="1" transform="rotate(${papierRot + 6} 38 55)"/>
+      <line class="papier-ligne" x1="31" y1="49" x2="45" y2="49" transform="rotate(${papierRot + 6} 38 55)"/>
+      <line class="papier-ligne" x1="31" y1="54" x2="43" y2="54" transform="rotate(${papierRot + 6} 38 55)"/>
+      <line class="papier-ligne" x1="31" y1="59" x2="45" y2="59" transform="rotate(${papierRot + 6} 38 55)"/>
+      <rect class="papier" x="150" y="50" width="20" height="16" rx="1" transform="rotate(14 160 58)"/>
+    </g>
+    <g class="pile">
+      <rect class="papier" x="22" y="47" width="26" height="20" rx="1.5"/>
+      <rect class="papier" x="22" y="44" width="26" height="20" rx="1.5"/>
+      <rect x="22" y="41" width="26" height="20" rx="1.5" fill="var(--c)" opacity=".85"/>
+    </g>
+    <g transform="translate(26 16)"><circle r="8" fill="#5a5f6b"/><circle r="5.5" fill="#3f9b52"/><circle cx="-2" cy="-2" r="2.5" fill="#5cc26e"/></g>
+    <rect class="pied" x="94" y="44" width="12" height="9" rx="2"/>
+    <rect class="cadre" x="56" y="6" width="88" height="44" rx="3.5"/>
+    <svg x="60" y="10" width="80" height="36" class="ecran">
+      <rect class="fond-ecran" width="80" height="36"/>
+      <g class="lignes">${lignes}</g>
+      <rect class="curseur" x="50" y="27" width="4" height="3" fill="#c9d1d9" opacity=".9"/>
+      <g class="ecran-eteint"><rect width="80" height="36" fill="#05070a"/><path d="M34 19 l4 4 l8 -9" stroke="#2ea043" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/></g>
+    </svg>
+    <rect class="clavier" x="70" y="56" width="60" height="13" rx="2.5"/>
+    <g class="touche">${Array.from({ length: 3 }, (_, l) => Array.from({ length: 11 }, (_, c) => `<rect x="${73 + c * 5}" y="${58.5 + l * 3.4}" width="4" height="2.4" rx=".6"/>`).join("")).join("")}</g>
+    <ellipse class="souris" cx="143" cy="63" rx="4.5" ry="6"/>
+    <g class="tasse" transform="translate(166 24)">
+      <path class="vapeur" d="M-3 -9 q-3 -4 0 -8 q3 -4 0 -8"/><path class="vapeur" d="M3 -9 q-3 -4 0 -8 q3 -4 0 -8"/>
+      <rect x="7" y="-3" width="6" height="6" rx="3" fill="none" stroke="#ddd" stroke-width="2"/>
+      <circle class="tasse-corps" r="8"/><circle class="cafe" r="6"/>
+    </g>
+    <g class="chaise">
+      <circle class="roulette" cx="78" cy="132" r="3"/><circle class="roulette" cx="122" cy="132" r="3"/><circle class="roulette" cx="100" cy="142" r="3"/>
+      <circle class="assise" cx="100" cy="112" r="25"/>
+      <path class="dossier" d="M76 128 Q100 146 124 128"/>
+    </g>
+    <g class="perso">
+      <g class="bras">
+        <path class="manche" d="M79 101 Q74 84 86 70"/><path class="manche" d="M121 101 Q126 84 114 70"/>
+        <circle class="peau main main-g" cx="87" cy="66" r="5"/><circle class="peau main main-d" cx="113" cy="66" r="5"/>
+      </g>
+      <ellipse class="epaules" cx="100" cy="103" rx="27" ry="14"/>
+      <g class="tete">
+        <circle class="peau" cx="87.5" cy="89" r="3"/><circle class="peau" cx="112.5" cy="89" r="3"/>
+        <circle class="cheveux" cx="100" cy="88" r="13"/>
+        <path d="M91 80 q9 -6 18 0" stroke="#ffffff22" stroke-width="2" fill="none"/>
+      </g>
+    </g>
+    <g class="bulle">
+      <circle class="bulle-forme" cx="119" cy="84" r="2.5"/><circle class="bulle-forme" cx="127" cy="80" r="4"/>
+      <ellipse class="bulle-forme" cx="157" cy="96" rx="27" ry="15"/>
+      <g><circle class="point" cx="146" cy="96" r="3"/><circle class="point" cx="157" cy="96" r="3"/><circle class="point" cx="168" cy="96" r="3"/></g>
+    </g>
+    <g class="coche"><circle cx="100" cy="104" r="24" fill="#2ea043" stroke="#0f5323" stroke-width="2"/>
+      <path d="M88 104 l8 8 l16 -17" stroke="#fff" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g class="stop"><circle cx="100" cy="104" r="20" fill="#3d444d" stroke="#21262d" stroke-width="2"/>
+      <path d="M92 104 h16" stroke="#c9d1d9" stroke-width="4.5" stroke-linecap="round"/></g>
+  </svg>`;
+}
+
+/* Ce qu'affiche un bureau : un agent, un chef, un sous-chef, Claude ou la direction. */
+function vueAgent(a) {
+  let infos = "⏱ " + duree(a.duree_s) + " · " + a.outils + " actions";
+  if (a.statut === "réfléchit" && a.inactif_s != null) infos += " · calme depuis " + duree(a.inactif_s);
+  return { id: a.id, tache: a.description, role: a.role, couleur: a.couleur, statut: a.statut, infos, action: a.derniere_action };
+}
+function vueEncadrant(x, plaque, grand) {
+  const infos = `${x.au_travail} au travail · ${x.en_pause ? x.en_pause + " en pause · " : ""}${pluriel(x.termines, "terminé")}`;
+  return { id: x.id, tache: x.nom, role: x.titre, couleur: x.couleur, statut: x.statut, infos, action: x.texte, plaque, grand };
+}
+
+function creerPoste(id) {
+  const p = el("div", "poste");
+  p.tabIndex = 0;
+  p.setAttribute("role", "button");
+  const h = hachage(id);
+  p.style.setProperty("--cheveux", CHEVEUX[h % CHEVEUX.length]);
+  p.style.setProperty("--peau", PEAUX[(h >>> 4) % PEAUX.length]);
+  p.innerHTML = `<div class="badge"></div><div class="meuble">${dessin(id)}<div class="plaque"></div></div>
+    <div class="etiquette"><div class="tache"></div><div class="role"></div><div class="infos"></div><div class="action"></div></div>`;
+  p.addEventListener("click", () => ouvrir(id));
+  p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrir(id); } });
+  postes.set(id, p);
+  return p;
+}
+
+function majPoste(p, v) {
+  const classe = CLASSES[v.statut] || "reflechit";
+  const voulu = "poste " + classe + (v.grand ? " grand" : "") + (v.plaque ? " a-plaque" : "") + (choisi === v.id ? " choisi" : "");
+  if (p.className !== voulu) p.className = voulu;
+  p.style.setProperty("--c", v.couleur);
+  p.title = v.tache + " — " + v.role;
+  const ecrire = (sel, t) => { const n = p.querySelector(sel); if (n.textContent !== t) n.textContent = t; };
+  ecrire(".badge", LIBELLES[v.statut] || v.statut);
+  ecrire(".plaque", v.plaque || "");
+  ecrire(".tache", v.tache);
+  ecrire(".role", v.role);
+  ecrire(".infos", v.infos || "");
+  ecrire(".action", v.action || "");
+}
+
+/* Range des bureaux dans un conteneur, dans l'ordre, sans recréer ceux qui existent. */
+function ranger(conteneur, vues, vus) {
+  vues.forEach((v, i) => {
+    vus.add(v.id);
+    const p = postes.get(v.id) || creerPoste(v.id);
+    majPoste(p, v);
+    if (conteneur.children[i] !== p) conteneur.insertBefore(p, conteneur.children[i] || null);
+  });
+  while (conteneur.children.length > vues.length) conteneur.lastElementChild.remove();
+}
+
+/* ---------- Construction des salles ---------- */
+function decor(nom, sol) {
+  return `<div class="mur"><div class="fenetres"><i></i><i></i><i></i><i></i></div><div class="enseigne">${esc(nom)}</div></div>`;
+}
+
+function construireNavigation() {
+  const nav = document.getElementById("plan");
+  const salles = E.organisation.salles;
+  const cle = salles.map(s => s.id + s.nom).join("|");
+  if (nav.dataset.cle !== cle) {
+    nav.dataset.cle = cle;
+    nav.textContent = "";
+    salles.forEach(s => {
+      const b = el("button");
+      b.dataset.salle = s.id;
+      if (s.couleur) b.style.setProperty("--p", s.couleur);
+      b.innerHTML = `<span class="ico">${ICONES[s.type] || "▦"}</span><span>${esc(s.nom)}</span><span class="nb"></span>`;
+      b.addEventListener("click", () => allerA(s.id));
+      nav.append(b);
+    });
+  }
+  if (!salles.some(s => s.id === salleActive)) salleActive = salles[0] ? salles[0].id : "";
+  // petits compteurs sur les portes
+  for (const b of nav.children) {
+    const s = salles.find(x => x.id === b.dataset.salle);
+    const nb = b.querySelector(".nb");
+    let texte = "", classe = "nb";
+    if (s.type === "poles") {
+      const n = E.agents.filter(a => s.poles.includes(a.pole) && AU_BUREAU.has(a.statut)).length;
+      texte = n ? String(n) : ""; if (n) classe += " vif";
+    } else if (s.type === "cafeteria") {
+      const n = E.agents.filter(a => A_LA_PAUSE.has(a.statut)).length; texte = n ? String(n) : "";
+    } else if (s.type === "archives") {
+      texte = String(E.agents.filter(a => a.statut === "terminé").length);
+    } else if (s.type === "machines") {
+      const m = (E.donnees_salles || {}).machines || {};
+      if ((m.processus || []).some(p => p.actif) || (m.chaine && m.chaine.en_cours)) { texte = "en cours"; classe += " alerte"; }
+    } else if (s.type === "reunion") {
+      const n = (((E.donnees_salles || {}).reunion || {}).non_publie || []).length; texte = n ? String(n) : "";
+    } else if (s.type === "livraison") {
+      const v = (((E.donnees_salles || {}).livraison || {}).versions || [])[0]; texte = v ? v.version : "";
+    } else if (s.type === "direction") {
+      const c = E.organisation.chef_projet; if (AU_BUREAU.has(c.statut) || c.statut === "supervise") { texte = "●"; classe += " vif"; }
+    }
+    if (nb.textContent !== texte) nb.textContent = texte;
+    if (nb.className !== classe) nb.className = classe;
+    b.classList.toggle("active", s.id === salleActive);
+  }
+}
+
+function allerA(id) {
+  salleActive = id;
+  localStorage.setItem("salle.active", id);
+  history.replaceState(null, "", "#" + encodeURIComponent(id));
+  afficher();
+  window.scrollTo({ top: 0 });
+}
+
+function vueSalle(s) {
+  let v = document.getElementById("vue-" + s.id);
+  if (!v) { v = el("section", "vue"); v.id = "vue-" + s.id; v.setAttribute("aria-label", s.nom); document.getElementById("vues").append(v); }
+  return v;
+}
+
+function afficher() {
+  if (!E) return;
+  const chargement = document.getElementById("chargement"); if (chargement) chargement.remove();
+  construireNavigation();
+  const vus = new Set();
+  const salles = E.organisation.salles;
+  for (const s of salles) {
+    const v = vueSalle(s);
+    v.classList.toggle("active", s.id === salleActive);
+    if (s.id !== salleActive) continue;     // seule la salle visible est redessinée ; les autres le seront à leur ouverture
+    const f = RENDUS[s.type];
+    if (f) f(v, s, vus); else v.innerHTML = `<div class="vide">Type de salle inconnu : « ${esc(s.type)} ».</div>`;
+  }
+  // salles retirées de organisation.json
+  for (const v of [...document.querySelectorAll(".vue")]) if (!salles.some(s => "vue-" + s.id === v.id)) v.remove();
+  // les bureaux qui n'ont été placés nulle part ce tour-ci, mais qui restent dans une salle cachée, sont gardés tels quels
+  for (const [id, p] of postes) if (!vus.has(id) && !p.isConnected) postes.delete(id);
+}
+
+const RENDUS = {
+  /* ----- 1. Bureau de la direction ----- */
+  direction(v, s, vus) {
+    if (!v.querySelector(".direction-postes")) {
+      v.innerHTML = `<section class="salle moquette">${decor(s.nom)}<div class="interieur">
+        <div class="direction-postes"></div><div class="grille"></div></div></section>`;
+    }
+    const o = E.organisation, c = o.chef_projet, d = o.direction;
+    const version = (E.donnees_salles || {}).version;
+    ranger(v.querySelector(".direction-postes"), [
+      { id: "direction", tache: d.nom, role: d.titre, couleur: d.couleur, statut: "direction", grand: true, plaque: "Direction",
+        infos: version ? "En service : " + version.titre : "", action: d.mission || "Fixe les priorités" },
+      { id: "claude", tache: c.nom, role: c.titre, couleur: c.couleur, statut: c.statut, grand: true, plaque: "Chef de projet",
+        infos: c.dernier ? "Dernière action à " + heure(c.dernier) + " · " + c.outils + " actions lues" : "", action: c.texte },
+    ], vus);
+    const actions = (c.actions || []).map(x => `<li><span class="h">${esc(heure(x.t))}</span><span>${esc(x.texte)}</span></li>`).join("");
+    const poles = o.poles.filter(p => p.total).map(p => `<li style="--c:${esc(p.couleur)}"><span class="pastille" style="background:${esc(p.couleur)}22;color:${esc(p.couleur)}">${esc(p.nom)}</span>
+      <span>${p.au_travail ? `<b>${p.au_travail} au travail</b> · ` : ""}${pluriel(p.termines, "terminé")}${p.en_pause ? " · " + p.en_pause + " en pause" : ""}</span>
+      <a class="lien" data-aller="pole-${esc(p.id)}" style="margin-left:auto">entrer</a></li>`).join("");
+    const html = `
+      <div class="carte" style="--c:${esc(c.couleur)}"><h3>Claude en ce moment <small>${esc(LIBELLES[c.statut] || c.statut)}</small></h3>
+        <div class="gros">${esc(c.texte)}</div>
+        <p class="note">${esc(c.mission || "")}</p>
+        <ul class="liste" style="margin-top:8px">${actions || "<li>Aucune action lue pour l'instant.</li>"}</ul></div>
+      ${version ? `<div class="carte" style="--c:var(--vert)"><h3>Version en service</h3>
+        <div class="gros">${esc(version.titre)}</div><p class="note">${esc(version.deploiement)}</p>
+        <p class="note">Fichier modifié le ${esc(dateHeure(version.modifie))}</p>
+        <p class="note"><a class="lien" data-aller="livraison">Voir toutes les versions</a></p></div>` : ""}
+      <div class="carte"><h3>Les pôles en un coup d'œil</h3><ul class="liste">${poles || "<li>Aucun agent dans la période affichée.</li>"}</ul></div>`;
+    remplacer(v.querySelector(".grille"), html);
+  },
+
+  /* ----- 2. Organigramme ----- */
+  organigramme(v) {
+    const o = E.organisation;
+    const sig = JSON.stringify([o.chef_projet.statut, o.chef_projet.texte, o.poles, E.agents.map(a => [a.id, a.statut, a.derniere_action, a.pole, a.sous_chef])]);
+    if (signatures.org === sig && v.firstChild) return;
+    signatures.org = sig;
+    const carteAgent = a => `<li><button class="carte-agent ${CLASSES[a.statut] || ""} ${a.statut === "terminé" || a.statut === "arrêté" ? "fini" : ""}" data-id="${esc(a.id)}" style="--c:${esc(a.couleur)}">
+        <span class="tete-carte"><i class="rond"></i><span><b>${esc(a.description)}</b><small>${esc(a.role)} · ${esc(LIBELLES[a.statut] || a.statut)}</small></span></span>
+        <code>${esc(a.derniere_action)}</code></button></li>`;
+    const cartePoste = (x, principal) => `<button class="carte-poste ${CLASSES[x.statut] || ""} ${principal ? "principal" : ""}" data-id="${esc(x.id)}" style="--c:${esc(x.couleur)}">
+        <b>${esc(x.nom)}</b><small>${esc(x.titre)}</small><span class="etat"><i class="rond"></i>${esc(x.texte)}</span></button>`;
+    const groupe = (cle, ids, entete) => {
+      const liste = ids.map(agent).filter(Boolean);
+      const actifs = liste.filter(a => !(a.statut === "terminé" || a.statut === "arrêté"));
+      const finis = liste.filter(a => a.statut === "terminé" || a.statut === "arrêté").sort((x, y) => (y.dernier || "").localeCompare(x.dernier || ""));
+      return `<div class="org-equipe">${entete}
+        <ul class="org-agents">${actifs.map(carteAgent).join("")}</ul>
+        ${finis.length ? `<details class="replie" data-cle="${esc(cle)}" ${ouverts.has(cle) ? "open" : ""}><summary>${pluriel(finis.length, "terminé")}</summary>
+          <ul class="org-agents">${finis.map(carteAgent).join("")}</ul></details>` : ""}
+        ${!liste.length ? `<p class="note">Personne pour le moment.</p>` : ""}</div>`;
+    };
+    const poles = o.poles.filter(p => p.chef || p.total).map(p => `
+      <div class="org-pole" style="--c:${esc(p.couleur)}">
+        <h3>${esc(p.nom)}<small>${p.au_travail ? p.au_travail + " au travail · " : ""}${pluriel(p.termines, "terminé")}</small></h3>
+        ${p.chef ? cartePoste(p.chef) : `<p class="note" style="text-align:center">Sans chef : rattaché directement à Claude.</p>`}
+        ${p.sous_chefs.map(sc => groupe(sc.id, sc.agents, cartePoste(sc))).join("")}
+        ${p.direct.length || !p.sous_chefs.length ? groupe("direct:" + p.id, p.direct, p.sous_chefs.length ? `<p class="note">Rattachés au chef de pôle</p>` : "") : ""}
+      </div>`).join("");
+    v.innerHTML = `<section class="salle beton">${decor("Organigramme de l'entreprise")}<div class="interieur"><div class="org">
+      <div class="org-haut">${cartePoste({ ...o.direction, statut: "direction", texte: o.direction.mission || "Direction" }, true)}
+        <div class="org-trait"></div>${cartePoste(o.chef_projet, true)}<div class="org-trait"></div></div>
+      <div class="org-poles">${poles}</div></div></div></section>`;
+  },
+
+  /* ----- 3. Une salle par pôle (ou plusieurs pôles regroupés) ----- */
+  poles(v, s, vus) {
+    const liste = s.poles.map(pole).filter(Boolean);
+    const struct = liste.map(p => p.id + ":" + p.sous_chefs.map(x => x.id).join(",") + ":" + (p.apercus || []).map(x => x.id).join(",")).join("|");
+    if (v.dataset.struct !== struct) {
+      v.dataset.struct = struct;
+      v.innerHTML = `<section class="salle">${decor(s.nom)}<div class="interieur">${liste.map(p => `
+        <div class="zone" data-pole="${esc(p.id)}" style="--z:${esc(p.couleur)}">
+          <div class="sol">${esc(p.nom)}<small>${esc(p.description)}</small></div><div class="resume"></div>
+          <div class="encadrement"></div>
+          ${p.sous_chefs.map(sc => `<div class="equipe" data-equipe="${esc(sc.id)}"><h4>${esc(sc.equipe || sc.titre)} <span></span></h4><div class="plateau"></div></div>`).join("")}
+          <div class="equipe" data-equipe="direct:${esc(p.id)}"><h4>${p.sous_chefs.length ? "Rattachés au chef" : "L'équipe"} <span></span></h4><div class="plateau"></div></div>
+          <p class="note bas"></p>
+          ${(p.apercus || []).length ? `<div class="equipe"><h4>Aperçus récents <span>(images du dossier réglé dans organisation.json)</span></h4>
+            <div class="galerie">${p.apercus.map(a => `<figure><img loading="lazy" src="/apercu/${esc(a.id)}.png" alt="${esc(a.titre)}"><figcaption title="${esc(a.titre)}">${esc(a.titre)} · ${esc(dateHeure(a.date))}</figcaption></figure>`).join("")}</div></div>` : ""}
+        </div>`).join("")}</div></section>`;
+    }
+    for (const p of liste) {
+      const z = v.querySelector(`.zone[data-pole="${CSS.escape(p.id)}"]`);
+      z.querySelector(".resume").textContent = `${p.au_travail} au travail · ${p.en_pause} en pause · ${pluriel(p.termines, "terminé")}`;
+      const chefs = [];
+      if (p.chef) chefs.push(vueEncadrant(p.chef, "Chef de pôle", true));
+      p.sous_chefs.forEach(sc => chefs.push(vueEncadrant(sc, "Sous-chef · " + (sc.equipe || ""), false)));
+      ranger(z.querySelector(".encadrement"), chefs, vus);
+      z.querySelector(".encadrement").style.display = chefs.length ? "" : "none";
+      const equipes = [...p.sous_chefs.map(sc => [sc.id, sc.agents]), ["direct:" + p.id, p.direct]];
+      for (const [cle, ids] of equipes) {
+        const bloc = z.querySelector(`.equipe[data-equipe="${CSS.escape(cle)}"]`);
+        const presents = ids.map(agent).filter(a => a && AU_BUREAU.has(a.statut));
+        ranger(bloc.querySelector(".plateau"), presents.map(vueAgent), vus);
+        const autres = ids.map(agent).filter(Boolean);
+        const pause = autres.filter(a => A_LA_PAUSE.has(a.statut)).length, finis = autres.filter(a => a.statut === "terminé").length;
+        bloc.querySelector("h4 span").textContent = presents.length ? `${presents.length} au bureau` : "bureaux libres";
+        bloc.querySelector("h4 span").textContent += (pause ? ` · ${pause} à la cafétéria` : "") + (finis ? ` · ${pluriel(finis, "terminé")}` : "");
+        bloc.style.display = (cle.startsWith("direct:") && !ids.length && p.sous_chefs.length) ? "none" : "";
+      }
+      const bas = z.querySelector(".bas");
+      const n = p.au_travail;
+      bas.innerHTML = n ? "" : `Aucun agent au bureau dans ce pôle pour l'instant. ${p.termines ? `<a class="lien" data-aller="archives">Voir ses ${p.termines} travaux terminés aux archives</a>.` : ""}`;
+    }
+  },
+
+  /* ----- 4. Salle des machines ----- */
+  machines(v, s) {
+    const m = (E.donnees_salles || {}).machines || {};
+    const ch = m.chaine;
+    const max = Math.max(1, ...(m.durees || []).map(d => d.total_s || 0));
+    const etapes = ch ? ch.etapes.slice().reverse().map((e, i) => {
+      const enCours = ch.en_cours && i === 0;
+      const r = enCours && !e.resultat ? "en cours" : (e.resultat || "–");
+      return `<li><span class="pastille ${classePastille(r)}">${esc(r)}</span><span>${esc(e.titre)}${e.details.length ? `<br><span class="note">${e.details.map(esc).join("<br>")}</span>` : ""}</span></li>`;
+    }).join("") : "";
+    const durees = (m.durees || []).map(d => `<li style="display:block"><div style="display:flex;gap:10px;align-items:baseline">
+        <span class="h">${esc(d.date)}</span><code>${esc(d.commit)}</code><span>${esc(d.mode)}</span>
+        <span style="margin-left:auto"><b>${duree(d.total_s)}</b></span><span class="pastille ${classePastille(d.resultat)}">${esc(d.resultat)}</span></div>
+        <div class="barre" style="--c:${d.resultat === "OK" ? "var(--vert)" : "var(--orange)"}"><i style="width:${Math.round(100 * (d.total_s || 0) / max)}%"></i></div></li>`).join("");
+    const programmes = (m.processus || []).map(p => `<div class="carte" style="--c:var(--orange)"><h3>${esc(p.nom)} <small>${esc(p.exe)}</small></h3>
+        <div class="gros"><span class="lampe ${p.actif ? "on" : ""}"></span>${p.actif ? esc(p.nom) + " tourne sur ce PC" : esc(p.nom) + " est fermé"}</div>
+        ${p.aide ? `<p class="note">${esc(p.aide)}</p>` : ""}</div>`).join("");
+    const rien = !programmes && !m.chaine_reglee && !m.durees_reglees;
+    remplacer(v, `<section class="salle beton">${decor(s.nom)}<div class="interieur"><div class="grille">
+      ${programmes}
+      ${m.chaine_reglee ? `<div class="carte" style="--c:${ch && ch.en_cours ? "var(--jaune)" : "var(--vert)"}"><h3>Dernier contrôle <small>${ch ? esc(ch.fichier) : ""}</small></h3>
+        ${ch ? `<div class="gros"><span class="lampe ${ch.en_cours ? "on" : "vert"}"></span>${ch.en_cours ? "En cours : " + esc(ch.etape_en_cours) : ch.fini ? "Terminé" : "Arrêté sans « FIN »"}</div>
+          <p class="note">Dernière écriture : ${esc(dateHeure(ch.modifie))} · <b>${ch.ok}</b> OK · <b>${ch.ko}</b> KO${ch.bilan ? " · " + esc(ch.bilan.replace(/^-\s*/, "")) : ""}</p>
+          <p class="note">${ch.codes.map(esc).join(" · ")}</p>` : `<p class="note">Aucun journal de contrôle trouvé dans le dossier réglé.</p>`}</div>
+      <div class="carte"><h3>Étapes du dernier contrôle <small>la plus récente en haut</small></h3><ul class="liste">${etapes || "<li>Aucune étape « ==> » dans le journal.</li>"}</ul></div>` : ""}
+      ${m.durees_reglees ? `<div class="carte"><h3>Durée des derniers contrôles</h3><ul class="liste">${durees || "<li>Pas encore de durées enregistrées.</li>"}</ul></div>` : ""}
+      ${rien ? `<div class="carte"><h3>Rien à surveiller pour l'instant</h3>
+        <p class="note">Cette salle montre les programmes lourds qui tournent (moteur de jeu, compilateur, tests…) et le journal de vos contrôles.</p>
+        <p class="note">Réglez-les dans <code>config.json</code> : <code>machines.processus</code>, <code>machines.journaux_controle</code>, <code>machines.durees_csv</code>. Voir le README.</p></div>` : ""}
+    </div></div></section>`);
+  },
+
+  /* ----- 5. Salle de réunion ----- */
+  reunion(v, s) {
+    const r = (E.donnees_salles || {}).reunion || {};
+    const f = r.feuille;
+    const CLASSE_TACHE = { "fait": "ok", "en cours": "", "à faire": "" };
+    const taches = f ? f.taches.map(x => `<li><span class="pastille ${CLASSE_TACHE[x.etat] || ""}">${esc(x.etat)}</span><span>${x.rubrique ? `<span class="note">${esc(x.rubrique)} · </span>` : ""}${esc(x.texte)}</span></li>`).join("") : "";
+    const np = (r.non_publie || []).map(x => `<li><span class="pastille">${esc(x.rubrique || "—")}</span><span>${esc(x.texte)}</span></li>`).join("");
+    const dec = (r.decisions || []).map(x => `<li><span class="pastille ${classePastille(x.statut)}">${esc(x.statut || "?")}</span><span>${esc(x.titre)}</span></li>`).join("");
+    const projet = (E.donnees_salles || {}).projet;
+    remplacer(v, `<section class="salle moquette">${decor(s.nom)}<div class="interieur"><div class="grille">
+      ${f ? `<div class="tableau-blanc" style="grid-column:1/-1"><h3>Feuille de route <small>${esc(f.fichier)} · ${f.faites} / ${f.total} fait · ${esc(dateHeure(f.modifie))}</small></h3>
+        <ul class="liste">${taches || "<li>Aucune case « - [ ] » dans le fichier.</li>"}</ul></div>` : ""}
+      ${r.changelog ? `<div class="carte" style="--c:var(--jaune)"><h3>Fait mais pas encore publié <small>${esc(r.changelog)}, section « Non publié » ou « Unreleased »</small></h3>
+        <ul class="liste">${np || "<li>Rien en attente.</li>"}</ul></div>` : ""}
+      ${r.dossier_decisions ? `<div class="carte" style="--c:var(--bleu)"><h3>Dernières décisions <small>${esc(r.dossier_decisions)}</small></h3><ul class="liste">${dec || "<li>Aucune décision trouvée.</li>"}</ul></div>` : ""}
+      ${!projet ? `<div class="carte"><h3>Aucun projet réglé</h3><p class="note">Indiquez le dossier de votre projet dans <code>config.json</code> (<code>projet.dossier</code>) :
+        cette salle affichera sa feuille de route, ce qui attend d'être publié dans le CHANGELOG et les dernières décisions.</p></div>` : ""}
+    </div></div></section>`);
+  },
+
+  /* ----- 6. Salle de livraison ----- */
+  livraison(v, s) {
+    const l = (E.donnees_salles || {}).livraison || {};
+    const versions = (l.versions || []).map(x => `<li class="${x.deployee ? "livree" : ""}"><span class="v">${esc(x.version)}</span><span class="d">${esc(x.date)}</span>
+        ${x.deployee ? `<span class="pastille ok">en service</span>` : ""} <span class="pastille">${x.elements} points</span><div class="t">${esc(x.titre)}</div></li>`).join("");
+    const commits = (l.commits || []).map(c => `<li><span class="h">${esc(c.date)}</span><code>${esc(c.hash)}</code><span>${esc(c.texte)}</span></li>`).join("");
+    const j = l.version;
+    const projet = (E.donnees_salles || {}).projet;
+    remplacer(v, `<section class="salle carrelage">${decor(s.nom)}<div class="interieur"><div class="grille">
+      <div class="carte" style="--c:var(--vert)"><h3>Version en service</h3>
+        ${j ? `<div class="gros">${esc(j.titre)}</div><p class="note">${esc(j.deploiement)}</p>` : `<p class="note">Aucune : réglez <code>projet.fichier_version</code> dans config.json pour l'afficher.</p>`}
+        <h3 style="margin-top:16px">Versions <small>${esc(l.changelog || "CHANGELOG")} · la plus récente en haut</small></h3><ul class="frise">${versions || "<li>Aucune version « ## [x.y.z] » trouvée.</li>"}</ul></div>
+      <div class="carte" style="--c:var(--bleu)"><h3>Les 10 derniers commits${l.branche ? " de " + esc(l.branche) : ""}</h3><ul class="liste">${commits || (projet ? "<li>Aucun commit lu.</li>" : "<li>Réglez <code>projet.dossier</code> dans config.json.</li>")}</ul></div>
+    </div></div></section>`);
+  },
+
+  /* ----- 7. Cafétéria ----- */
+  cafeteria(v, s) {
+    if (!v.querySelector(".tablee")) {
+      v.innerHTML = `<section class="salle carrelage">${decor(s.nom)}<div class="interieur"><div class="cafeteria">
+        <div class="comptoir">${machineACafe()}<p class="note" style="text-align:center">La machine à café de l'étage</p></div>
+        <div><div class="tablee"></div><p class="note vide-cafe"></p></div></div></div></section>`;
+    }
+    const gens = E.agents.filter(a => A_LA_PAUSE.has(a.statut)).sort((x, y) => (x.statut === y.statut ? 0 : x.statut === "en pause" ? -1 : 1));
+    const tablee = v.querySelector(".tablee");
+    const vus = new Set();
+    gens.forEach((a, i) => {
+      vus.add(a.id);
+      let c = clients.get(a.id);
+      if (!c) {
+        c = el("div", "client"); c.tabIndex = 0; c.setAttribute("role", "button");
+        const h = hachage(a.id);
+        c.style.setProperty("--cheveux", CHEVEUX[h % CHEVEUX.length]); c.style.setProperty("--peau", PEAUX[(h >>> 4) % PEAUX.length]);
+        c.innerHTML = personneDebout(a.id) + `<div class="nom"></div><div class="qui"></div><div class="depuis"></div>`;
+        c.addEventListener("click", () => ouvrir(a.id));
+        c.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ouvrir(a.id); } });
+        clients.set(a.id, c);
+      }
+      c.className = "client " + (CLASSES[a.statut] || "");
+      c.style.setProperty("--c", a.couleur);
+      c.querySelector(".nom").textContent = a.description;
+      const p = pole(a.pole);
+      c.querySelector(".qui").textContent = a.role + (p ? " · " + p.nom : "");
+      c.querySelector(".depuis").textContent = a.statut === "arrêté" ? "Interrompu, sans rapport · depuis " + duree(a.inactif_s) : "En pause depuis " + duree(a.inactif_s);
+      if (tablee.children[i] !== c) tablee.insertBefore(c, tablee.children[i] || null);
+    });
+    for (const [id, c] of clients) if (!vus.has(id)) { c.remove(); clients.delete(id); }
+    v.querySelector(".vide-cafe").textContent = gens.length ? "Les agents sans action depuis plus de 10 minutes viennent ici ; ceux interrompus depuis plus de 2 h aussi, en attendant d'être relancés ou rangés."
+                                                             : "Personne à la cafétéria : tout le monde est au bureau ou a terminé.";
+  },
+
+  /* ----- 8. Archives ----- */
+  archives(v, s) {
+    if (!v.querySelector(".recherche")) {
+      v.innerHTML = `<section class="salle beton">${decor(s.nom)}<div class="interieur">
+        <div class="recherche"><input type="search" placeholder="Chercher un travail terminé (mot de la tâche, du rôle, du rapport)…" aria-label="Recherche dans les archives">
+          <span class="note compte"></span></div><div class="rayons"></div></div></section>`;
+      v.querySelector("input").addEventListener("input", () => { signatures.archives = null; RENDUS.archives(v, s); });
+    }
+    const q = sansAccents(v.querySelector("input").value.trim()).split(/\s+/).filter(Boolean);
+    const finis = E.agents.filter(a => a.statut === "terminé" || a.statut === "arrêté")
+      .filter(a => { const t = sansAccents([a.description, a.role, a.pensee, a.derniere_action].join(" ")); return q.every(m => t.includes(m)); })
+      .sort((x, y) => (y.dernier || "").localeCompare(x.dernier || ""));
+    const sig = JSON.stringify([q, finis.map(a => a.id + a.statut)]);
+    if (signatures.archives === sig) return;
+    signatures.archives = sig;
+    v.querySelector(".compte").textContent = `${pluriel(finis.length, "travail", "travaux")} ${q.length ? "trouvé" + (finis.length > 1 ? "s" : "") : "dans la période affichée"}`;
+    v.querySelector(".rayons").innerHTML = E.organisation.poles.map(p => {
+      const ici = finis.filter(a => a.pole === p.id);
+      if (!ici.length) return "";
+      return `<div class="rayon" style="--c:${esc(p.couleur)}"><h3>${esc(p.nom)} <small>${pluriel(ici.length, "dossier")}</small></h3><div class="classeurs">${ici.map(a => `
+        <button class="carte-agent ${CLASSES[a.statut] || ""}" data-id="${esc(a.id)}" style="--c:${esc(p.couleur)}">
+          <span class="tete-carte"><i class="rond"></i><span><b>${esc(a.description)}</b><small>${esc(a.role)} · ${esc(LIBELLES[a.statut])} ${esc(dateHeure(a.dernier))} · ${duree(a.duree_s)}</small></span></span></button>`).join("")}</div></div>`;
+    }).join("") || `<div class="vide">Aucun travail terminé ne correspond.</div>`;
+  },
+};
+
+function remplacer(conteneur, html) { if (conteneur.dataset.html !== html) { conteneur.dataset.html = html; conteneur.innerHTML = html; } }
+
+function machineACafe() {
+  return `<svg class="machine" viewBox="0 0 220 200" aria-hidden="true">
+    <rect x="4" y="120" width="212" height="70" rx="8" fill="#6b5442" stroke="#4a382b" stroke-width="2"/>
+    <rect x="4" y="120" width="212" height="12" rx="6" fill="#86684f"/>
+    <rect x="60" y="20" width="100" height="112" rx="10" fill="#2d333d" stroke="#14171c" stroke-width="2"/>
+    <rect x="72" y="32" width="76" height="30" rx="4" fill="#0b1622"/><text x="110" y="52" text-anchor="middle" fill="#7ee787" font-size="11" font-family="Consolas, monospace">CAFÉ ☕</text>
+    <circle cx="80" cy="76" r="6" fill="#f0883e"/><circle cx="100" cy="76" r="6" fill="#3fb950"/><circle cx="120" cy="76" r="6" fill="#58a6ff"/><circle cx="140" cy="76" r="6" fill="#8b949e"/>
+    <rect x="94" y="90" width="32" height="8" rx="2" fill="#14171c"/>
+    <circle class="goutte" cx="110" cy="102" r="2" fill="#6b3f1f"/>
+    <rect x="98" y="112" width="24" height="18" rx="3" fill="#fafafa" stroke="#bbb"/>
+    <g transform="translate(30 150)"><circle r="10" fill="#fafafa" stroke="#bbb"/><circle r="7" fill="#6b3f1f"/></g>
+    <g transform="translate(190 150)"><circle r="10" fill="#fafafa" stroke="#bbb"/><circle r="7" fill="#6b3f1f"/></g>
+    <g transform="translate(60 168)" fill="#c9a15a"><ellipse rx="10" ry="6"/><ellipse cx="18" cy="2" rx="9" ry="5"/></g>
+  </svg>`;
+}
+
+function personneDebout(id) {
+  // vue de dessus, comme les bureaux : épaules, tête, une tasse fumante à la main ; « zzz » si interrompu
+  return `<svg viewBox="0 0 120 110" aria-hidden="true">
+    <ellipse cx="60" cy="100" rx="34" ry="7" fill="#0005"/>
+    <g class="corps">
+      <path class="manche" d="M38 70 Q30 56 40 46"/><circle class="peau" cx="41" cy="44" r="5"/>
+      <path class="manche" d="M82 70 Q92 60 86 50"/>
+      <g transform="translate(88 44)"><path class="vapeur" d="M-3 -9 q-3 -4 0 -8 q3 -4 0 -8"/><path class="vapeur" d="M3 -9 q-3 -4 0 -8 q3 -4 0 -8"/>
+        <circle class="tasse-corps" r="7"/><circle class="cafe" r="5"/></g>
+      <ellipse class="epaules" cx="60" cy="74" rx="27" ry="14"/>
+      <circle class="peau" cx="47.5" cy="60" r="3"/><circle class="peau" cx="72.5" cy="60" r="3"/>
+      <circle class="cheveux" cx="60" cy="59" r="13"/>
+      <path d="M51 51 q9 -6 18 0" stroke="#ffffff22" stroke-width="2" fill="none"/>
+    </g>
+    <g class="zzz"><text x="78" y="40">z</text><text x="84" y="32">z</text><text x="90" y="24">Z</text></g>
+  </svg>`;
+}
+
+/* ---------- Panneau de détail ---------- */
+function ouvrir(id) {
+  choisi = id;
+  document.getElementById("panneau").classList.add("ouvert");
+  document.getElementById("voile").classList.add("ouvert");
+  for (const [i, p] of postes) p.classList.toggle("choisi", i === id);
+  remplirPanneau(true);
+}
+function fermer() {
+  choisi = null;
+  document.getElementById("panneau").classList.remove("ouvert");
+  document.getElementById("voile").classList.remove("ouvert");
+  for (const p of postes.values()) p.classList.remove("choisi");
+}
+function section(titre, contenu) { const f = document.createDocumentFragment(); f.append(el("h3", null, titre), contenu); return f; }
+
+function trouverEncadrant(id) {
+  for (const p of E.organisation.poles) {
+    if (p.chef && p.chef.id === id) return { x: p.chef, pole: p, chef: true };
+    const sc = p.sous_chefs.find(s => s.id === id);
+    if (sc) return { x: sc, pole: p, chef: false };
+  }
+  return null;
+}
+
+function boutonAgent(a) {
+  const b = el("button", "carte-agent " + (CLASSES[a.statut] || ""));
+  b.dataset.id = a.id; b.style.setProperty("--c", a.couleur);
+  b.innerHTML = `<span class="tete-carte"><i class="rond"></i><span><b>${esc(a.description)}</b><small>${esc(a.role)} · ${esc(LIBELLES[a.statut] || a.statut)}</small></span></span>`;
+  return b;
+}
+
+function remplirPanneau(debut) {
+  const panneau = document.getElementById("panneau");
+  if (!choisi || !E) return;
+  const defilement = debut ? 0 : panneau.scrollTop;
+  panneau.textContent = "";
+  const bouton = el("button", "fermer", "✕"); bouton.title = "Fermer"; bouton.onclick = fermer;
+  panneau.append(bouton);
+  const dl = el("dl");
+  const ligne = (t, v) => { if (v == null || v === "") return; dl.append(el("dt", null, t), el("dd", null, v)); };
+  const o = E.organisation;
+
+  if (choisi === "direction") {
+    const d = o.direction, j = (E.donnees_salles || {}).version;
+    panneau.style.setProperty("--c", d.couleur);
+    panneau.append(el("h2", null, d.nom), el("div", "role", d.titre), el("div", "statut dispo", "direction"));
+    ligne("Rôle", d.mission);
+    ligne("Chef de projet", o.chef_projet.nom + " — " + (LIBELLES[o.chef_projet.statut] || o.chef_projet.statut));
+    if (j) { ligne("Version en service", j.titre); ligne("Déploiement", j.deploiement); }
+    ligne("Agents au travail", String(E.agents.filter(a => AU_BUREAU.has(a.statut)).length));
+    panneau.append(dl);
+  } else if (trouverEncadrant(choisi)) {
+    const { x, pole: p, chef } = trouverEncadrant(choisi);
+    panneau.style.setProperty("--c", x.couleur);
+    panneau.append(el("h2", null, x.nom), el("div", "role", x.titre + " · pôle " + p.nom), el("div", "statut " + (CLASSES[x.statut] || ""), x.texte));
+    ligne("Pôle", p.nom);
+    if (!chef) ligne("Équipe", x.equipe);
+    ligne("Au travail", String(x.au_travail)); ligne("En pause", String(x.en_pause));
+    ligne("Terminés", String(x.termines)); if (x.interrompus) ligne("Interrompus", String(x.interrompus));
+    panneau.append(dl);
+    if (chef && p.sous_chefs.length) {
+      const ul = el("ul");
+      p.sous_chefs.forEach(sc => { const li = el("li"); const b = el("button", "carte-poste " + (CLASSES[sc.statut] || "")); b.dataset.id = sc.id; b.style.setProperty("--c", sc.couleur);
+        b.innerHTML = `<b>${esc(sc.nom)}</b><small>${esc(sc.titre)}</small><span class="etat"><i class="rond"></i>${esc(sc.texte)}</span>`; li.append(b); ul.append(li); });
+      panneau.append(section("Ses sous-chefs", ul));
+    }
+    const ids = chef ? [...p.direct, ...p.sous_chefs.flatMap(sc => sc.agents)] : x.agents;
+    const equipe = ids.map(agent).filter(Boolean).sort((a, b) => (AU_BUREAU.has(b.statut) - AU_BUREAU.has(a.statut)) || (b.dernier || "").localeCompare(a.dernier || ""));
+    const f = el("div"); equipe.forEach(a => f.append(boutonAgent(a)));
+    panneau.append(section(`Son équipe (${equipe.length})`, equipe.length ? f : el("p", "rien", "Aucun agent dans la période affichée.")));
+  } else {
+    const a = choisi === "claude" ? o.chef_projet : agent(choisi);
+    if (!a) { panneau.append(el("p", "rien", "Cet agent n'est plus dans la période affichée.")); return; }
+    const p = a.pole ? pole(a.pole) : null;
+    const sc = p && a.sous_chef ? p.sous_chefs.find(s => s.id === "sc:" + p.id + "/" + a.sous_chef) : null;
+    panneau.style.setProperty("--c", a.couleur);
+    panneau.append(el("h2", null, a.description), el("div", "role", a.role), el("div", "statut " + (CLASSES[a.statut] || ""), LIBELLES[a.statut] || a.statut));
+    if (a.mission) ligne("Rôle", a.mission);
+    if (p) ligne("Pôle", p.nom + (sc ? " · " + (sc.equipe || "") + " (sous-chef : " + sc.nom + ")" : p.chef ? " (chef : " + p.chef.nom + ")" : ""));
+    ligne("Début", dateHeure(a.debut));
+    ligne(a.statut === "terminé" ? "Durée" : "Depuis", duree(a.duree_s));
+    ligne("Dernière activité", a.dernier ? heure(a.dernier) + (a.inactif_s != null ? ` (il y a ${duree(a.inactif_s)})` : "") : "–");
+    ligne("Actions", String(a.outils));
+    ligne("En ce moment", a.derniere_action);
+    if (a.copie) ligne("Copie de travail", a.copie);
+    if (a.git && a.git.branche) ligne("Branche", a.git.branche);
+    if (a.git && a.git.modifies) ligne("Non commités", a.git.modifies + " fichier" + (a.git.modifies > 1 ? "s" : ""));
+    panneau.append(dl);
+    const ul = el("ul");
+    (a.actions || []).forEach(x => { const li = el("li"); li.append(el("span", "h", heure(x.t)), el("span", null, x.texte)); ul.append(li); });
+    panneau.append(section("Dernières actions", a.actions && a.actions.length ? ul : el("p", "rien", "Aucune action pour l'instant.")));
+    const puces = el("div", "puces");
+    (a.fichiers || []).slice(0, 40).forEach(f => puces.append(el("span", null, f)));
+    panneau.append(section(`Fichiers modifiés (${(a.fichiers || []).length})`, a.fichiers && a.fichiers.length ? puces : el("p", "rien", "Aucun fichier modifié.")));
+    if (choisi !== "claude") {
+      const commits = (a.git && a.git.commits) || [];
+      const uc = el("ul");
+      commits.forEach(c => { const li = el("li", "commit"); const [h, ...reste] = c.split(" "); li.append(el("code", null, h), el("span", null, reste.join(" "))); uc.append(li); });
+      panneau.append(section(`Commits de sa branche (${commits.length})`, commits.length ? uc : el("p", "rien", a.copie ? "Pas encore de commit sur sa branche." : "Pas de copie git pour ce travail.")));
+    }
+    if (a.pensee) panneau.append(section(a.statut === "terminé" ? "Son rapport (début)" : "Ce qu'il a écrit en dernier", el("div", "message", a.pensee)));
+  }
+  panneau.scrollTop = defilement;
+}
+
+/* ---------- Bandeau du haut ---------- */
+function majBandeau(e) {
+  const n = s => e.agents.filter(a => a.statut === s).length;
+  document.getElementById("nTravaille").textContent = n("travaille");
+  document.getElementById("nReflechit").textContent = n("réfléchit");
+  document.getElementById("nPause").textContent = n("en pause") + n("arrêté");
+  document.getElementById("nTermine").textContent = n("terminé");
+  const prog = document.getElementById("programmes");
+  const clesProg = (e.processus || []).map(p => p.nom + ":" + p.actif).join("|");
+  if (prog.dataset.cle !== clesProg) {
+    prog.dataset.cle = clesProg;
+    prog.innerHTML = (e.processus || []).map(p => `<div class="programme ${p.actif ? "actif" : ""}" title="${esc(p.exe)}"><i></i><span>${esc(p.nom)} ${p.actif ? "en cours" : "fermé"}</span></div>`).join("");
+  }
+  if (e.titre && document.getElementById("titre").textContent !== e.titre) {
+    document.getElementById("titre").textContent = e.titre;
+    document.title = e.titre;
+  }
+  if (e.sous_titre) document.getElementById("sousTitre").textContent = e.sous_titre;
+  const ol = document.getElementById("commits");
+  ol.parentElement.style.display = (e.commits || []).length ? "" : "none";
+  const cle = (e.commits || []).join("|");
+  if (ol.dataset.cle !== cle) {
+    ol.dataset.cle = cle;
+    ol.textContent = "";
+    (e.commits || []).forEach(c => { const li = el("li"); const [h, ...reste] = c.split(" "); li.append(el("code", null, h), document.createTextNode(reste.join(" "))); ol.append(li); });
+  }
+  const err = document.getElementById("erreurOrg");
+  const erreurs = [e.erreur_config, e.organisation.erreur].filter(Boolean).join(" · ");
+  err.textContent = erreurs;
+  err.classList.toggle("visible", !!erreurs);
+}
+
+/* ---------- Clics délégués : cartes, liens vers une salle, plis des terminés ---------- */
+document.addEventListener("click", ev => {
+  const carte = ev.target.closest("[data-id]");
+  if (carte && !carte.classList.contains("poste")) { ouvrir(carte.dataset.id); return; }
+  const lien = ev.target.closest("[data-aller]");
+  if (lien) { ev.preventDefault(); fermer(); allerA(lien.dataset.aller); }
+});
+document.addEventListener("toggle", ev => {
+  const d = ev.target;
+  if (!(d instanceof HTMLDetailsElement) || !d.dataset.cle) return;
+  if (d.open) ouverts.add(d.dataset.cle); else ouverts.delete(d.dataset.cle);
+  localStorage.setItem("salle.replis", JSON.stringify([...ouverts]));
+}, true);
+window.addEventListener("hashchange", () => { const h = decodeURIComponent(location.hash.slice(1)); if (h && h !== salleActive) { salleActive = h; afficher(); } });
+
+/* ---------- Rafraîchissement ---------- */
+const selecteur = document.getElementById("fenetre");
+const parametre = new URLSearchParams(location.search).get("heures");
+selecteur.value = parametre ?? localStorage.getItem("salle.heures") ?? "24";
+if (!selecteur.value) selecteur.value = "24";
+selecteur.addEventListener("change", () => { localStorage.setItem("salle.heures", selecteur.value); rafraichir(); });
+
+let enCours = false;
+async function rafraichir() {
+  if (enCours) return;
+  enCours = true;
+  try {
+    const reponse = await fetch("/api/etat?heures=" + encodeURIComponent(selecteur.value), { cache: "no-store" });
+    if (!reponse.ok) throw new Error(reponse.status);
+    E = await reponse.json();
+    majBandeau(E);
+    afficher();
+    if (choisi) remplirPanneau(false);
+    document.getElementById("connexion").classList.remove("visible");
+  } catch (err) {
+    console.error(err);
+    document.getElementById("connexion").classList.add("visible");
+  } finally {
+    enCours = false;
+  }
+}
+
+function horloge() { document.getElementById("horloge").textContent = new Date().toLocaleTimeString("fr-FR"); }
+document.getElementById("voile").addEventListener("click", fermer);
+document.addEventListener("keydown", e => { if (e.key === "Escape") fermer(); });
+horloge(); setInterval(horloge, 1000);
+rafraichir(); setInterval(rafraichir, RAFRAICHIR_MS);
+
+/* ---------- Chat avec Claude ---------- */
+const chat = { ouvert: false, conversation: "", dernier: 0, occupe: false, nonLus: 0, premier: true, interdit: false, minuterie: null, lecture: false };
+const chatEl = id => document.getElementById(id);
+
+function chatMiseEnForme(texte) {
+  let h = esc(texte);
+  h = h.replace(/```[a-zA-Z0-9]*\n?([\s\S]*?)```/g, (_, code) => `<pre>${code.replace(/\n$/, "")}</pre>`);
+  h = h.replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>");
+  h = h.replace(/\[([^\]\n]+)\]\([^)\s]+\)/g, "$1").replace(/^#{1,4} +(.+)$/gm, "<b>$1</b>");
+  return h;
+}
+
+function chatDuree(s) { return s < 60 ? s + " s" : Math.floor(s / 60) + " min " + String(s % 60).padStart(2, "0"); }
+
+function chatVide() {
+  chatEl("chatFil").innerHTML = chat.interdit
+    ? `<div class="vide">Le chat avec Claude n'est ouvert que sur l'ordinateur de la salle (ou les appareils autorisés dans config.json, clé chat.reseaux_autorises).</div>`
+    : `<div class="vide">Écrivez à Claude comme dans une messagerie : une question sur le projet, une consigne, un bug à corriger.<br><br>Il répond ici et peut agir sur le projet.</div>`;
+}
+
+function chatAfficher(d) {
+  const fil = chatEl("chatFil");
+  if (d.conversation !== chat.conversation) { chat.conversation = d.conversation; chat.dernier = 0; fil.innerHTML = ""; }
+  const enBas = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 80;
+  for (const m of d.messages) {
+    if (m.n <= chat.dernier) continue;
+    chat.dernier = m.n;
+    const vide = fil.querySelector(".vide");
+    if (vide) vide.remove();
+    const b = document.createElement("div");
+    b.className = "bulle " + (["vous", "claude", "info", "erreur"].includes(m.qui) ? m.qui : "info");
+    const heure = new Date(m.h * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    b.innerHTML = (m.qui === "claude" ? chatMiseEnForme(m.texte) : esc(m.texte)) + (m.qui === "vous" || m.qui === "claude" ? `<time>${heure}</time>` : "");
+    fil.appendChild(b);
+    if (!chat.premier && !chat.ouvert && m.qui !== "vous") chat.nonLus++;
+  }
+  if (!fil.children.length) chatVide();
+  if (enBas || chat.premier) fil.scrollTop = fil.scrollHeight;
+  chat.premier = false;
+  chat.occupe = d.occupe;
+  chatEl("chatEtat").classList.toggle("visible", d.occupe);
+  chatEl("chatAction").textContent = d.occupe ? `Claude travaille (${chatDuree(d.depuis_s)}) — ${d.action || "…"}` : "";
+  chatEl("chatEnvoyer").disabled = d.occupe;
+  chatEl("chatSous").textContent = d.occupe ? "au travail sur votre message…" : "chef de projet — écrivez-lui directement";
+  const bouton = chatEl("chatBouton");
+  bouton.classList.toggle("occupe", d.occupe);
+  bouton.classList.toggle("nonlu", chat.nonLus > 0);
+  chatEl("chatPastille").textContent = chat.nonLus || "";
+}
+
+async function chatLire() {
+  if (chat.lecture) return;
+  chat.lecture = true;
+  clearTimeout(chat.minuterie);
+  try {
+    const r = await fetch(`/api/chat?apres=${chat.dernier}&conversation=${encodeURIComponent(chat.conversation)}`, { cache: "no-store" });
+    if (r.status === 403) {
+      const d = await r.json().catch(() => ({}));
+      if (d.actif === false) { chat.interdit = true; chatEl("chatBouton").remove(); chatEl("chat").remove(); return; }
+      chat.interdit = true; chatVide(); chatEl("chatTexte").disabled = chatEl("chatEnvoyer").disabled = true; return; }
+    if (r.ok) chatAfficher(await r.json());
+  } catch (err) {
+    console.error(err);
+  } finally {
+    chat.lecture = false;
+    if (!chat.interdit) chat.minuterie = setTimeout(chatLire, chat.occupe ? 1000 : chat.ouvert ? 4000 : 15000);
+  }
+}
+
+async function chatPoster(chemin, donnees) {
+  const r = await fetch(chemin, { method: "POST", headers: { "Content-Type": "application/json", "X-Salle-Chat": "1" }, body: JSON.stringify(donnees || {}) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.erreur || "Le serveur n'a pas répondu (" + r.status + ").");
+  return d;
+}
+
+function chatAvertir(texte) {
+  const b = document.createElement("div");
+  b.className = "bulle erreur";
+  b.textContent = texte;
+  chatEl("chatFil").appendChild(b);
+  chatEl("chatFil").scrollTop = chatEl("chatFil").scrollHeight;
+}
+
+function chatOuvrir(ouvrir) {
+  chat.ouvert = ouvrir;
+  chatEl("chat").classList.toggle("ouvert", ouvrir);
+  chatEl("chatBouton").style.display = ouvrir ? "none" : "";
+  if (ouvrir) {
+    chat.nonLus = 0;
+    chatEl("chatBouton").classList.remove("nonlu");
+    chatEl("chatFil").scrollTop = chatEl("chatFil").scrollHeight;
+    if (!chat.interdit) chatEl("chatTexte").focus();
+    chatLire();
+  }
+  localStorage.setItem("salle.chat", ouvrir ? "1" : "");
+}
+
+function chatHauteur() { const t = chatEl("chatTexte"); t.style.height = "auto"; t.style.height = Math.min(150, t.scrollHeight + 2) + "px"; }
+
+chatEl("chatBouton").addEventListener("click", () => chatOuvrir(true));
+chatEl("chatFermer").addEventListener("click", () => chatOuvrir(false));
+chatEl("chatTexte").addEventListener("input", chatHauteur);
+chatEl("chatTexte").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); chatEl("chatSaisie").requestSubmit(); }
+  e.stopPropagation();
+});
+chatEl("chatSaisie").addEventListener("submit", async e => {
+  e.preventDefault();
+  const zone = chatEl("chatTexte"), texte = zone.value.trim();
+  if (!texte || chat.occupe || chat.interdit) return;
+  chatEl("chatEnvoyer").disabled = true;
+  try {
+    await chatPoster("/api/chat", { texte });
+    zone.value = ""; chatHauteur();
+    chat.occupe = true;
+  } catch (err) {
+    chatAvertir(err.message);
+    chatEl("chatEnvoyer").disabled = false;
+  }
+  chatLire();
+});
+chatEl("chatArreter").addEventListener("click", async () => { try { await chatPoster("/api/chat/arreter"); } catch (err) { chatAvertir(err.message); } chatLire(); });
+chatEl("chatNouveau").addEventListener("click", async () => {
+  if (!confirm("Effacer cette conversation et repartir de zéro ? Claude oubliera ce qui s'est dit ici.")) return;
+  try { await chatPoster("/api/chat/nouveau"); } catch (err) { chatAvertir(err.message); }
+  chatLire();
+});
+chatLire();
+if (localStorage.getItem("salle.chat")) chatOuvrir(true);
+</script>
+</body>
+</html>

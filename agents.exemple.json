@@ -1,0 +1,7 @@
+{
+  "_aide": "Facultatif : copiez en agents.json. Les agents sont découverts tout seuls ; une entrée {id, role, couleur, tache, copie, masquer} force ces valeurs pour l'agent qui a cet id (masquer: true le cache). L'id est celui affiché dans le panneau de l'agent.",
+  "agents": [
+    { "id": "a0123456789abcdef", "role": "Relecteur de code", "couleur": "#f5c211", "tache": "Relecture du lot 2" },
+    { "id": "afedcba9876543210", "masquer": true }
+  ]
+}

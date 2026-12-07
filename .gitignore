@@ -1,0 +1,13 @@
+# Réglages et données personnelles : jamais dans le dépôt
+config.json
+organisation.json
+agents.json
+chat.json
+chat.tmp
+*.tmp
+
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+salle.log

@@ -1,0 +1,13 @@
+## Travail en équipe d'agents (Salle des agents)
+
+- Chaque agent travaille dans sa propre copie git : `git worktree add -b agent/<nom> <dossier des copies>/<nom>`.
+  Jamais deux agents sur les mêmes fichiers en même temps.
+- Description d'un agent : `<Pôle> : <tâche>` (pôles : Interface, Cœur, Tests, Relecture, Docs).
+- Consigne d'un agent : elle commence par « Tu es le/la <rôle> de l'équipe », cite la copie de travail,
+  la tâche, la vérification à faire, et demande un rapport final court.
+- Au plus <4> agents en même temps.
+- Un agent commite dans sa branche ; seul le chef de projet fusionne dans la branche principale,
+  après une relecture par un agent relecteur et des tests verts.
+- Avant de s'arrêter, le chef de projet note l'état du travail dans <NOTES.md>.
+- Jamais d'achat, de compte, de publication ni d'action administrateur sans l'accord de la direction.
+- Ne jamais afficher ni commiter de clé, de mot de passe ou de jeton.
