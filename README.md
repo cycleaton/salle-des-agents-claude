@@ -18,7 +18,11 @@ Tout tourne chez vous : rien n'est envoyé ailleurs, à part ce que Claude Code 
 
 ![Un pôle de l'équipe : le chef, les sous-chefs et les agents à leur bureau](docs/captures/pole.png)
 
-<!-- VIDÉO : ajoutez ici le lien de la vidéo de présentation -->
+### ▶ Vidéo de présentation (1 min 11)
+
+[![Vidéo de présentation de la Salle des agents Claude](docs/video/miniature.jpg)](docs/video/salle-des-agents-claude.mp4)
+
+*Cliquez sur l'image pour ouvrir la vidéo (voix off en français, sous-titrée).*
 
 | | |
 |---|---|
