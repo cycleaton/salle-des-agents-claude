@@ -392,14 +392,14 @@
   #chat .tete button:hover { background:#ffffff10; }
   #chatFil { flex:1; overflow-y:auto; padding:14px 14px 6px; display:flex; flex-direction:column; gap:10px; }
   #chatFil .vide { margin:auto; text-align:center; color:var(--doux); font-size:13.5px; max-width:300px; }
-  .bulle { max-width:88%; padding:9px 13px; border-radius:14px; font-size:14px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
-  .bulle time { display:block; margin-top:3px; font-size:10.5px; opacity:.55; }
-  .bulle.vous { align-self:flex-end; background:#2f6feb; color:#fff; border-bottom-right-radius:4px; }
-  .bulle.claude { align-self:flex-start; background:#212836; border:1px solid var(--bord); border-bottom-left-radius:4px; }
-  .bulle.info, .bulle.erreur { align-self:center; max-width:96%; font-size:12.5px; color:var(--doux); background:none; border:1px dashed var(--bord); text-align:center; }
-  .bulle.erreur { color:#ffb1ab; border-color:#f8514966; }
-  .bulle code { font-family:Consolas, monospace; font-size:12.5px; background:#0d1117; padding:1px 5px; border-radius:4px; }
-  .bulle pre { margin:6px 0; padding:8px 10px; background:#0d1117; border-radius:8px; font:12px/1.4 Consolas, monospace; overflow-x:auto; white-space:pre; }
+  .msg { max-width:88%; padding:9px 13px; border-radius:14px; font-size:14px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .msg time { display:block; margin-top:3px; font-size:10.5px; opacity:.55; }
+  .msg.vous { align-self:flex-end; background:#2f6feb; color:#fff; border-bottom-right-radius:4px; }
+  .msg.claude { align-self:flex-start; background:#212836; border:1px solid var(--bord); border-bottom-left-radius:4px; }
+  .msg.info, .msg.erreur { align-self:center; max-width:96%; font-size:12.5px; color:var(--doux); background:none; border:1px dashed var(--bord); text-align:center; }
+  .msg.erreur { color:#ffb1ab; border-color:#f8514966; }
+  .msg code { font-family:Consolas, monospace; font-size:12.5px; background:#0d1117; padding:1px 5px; border-radius:4px; }
+  .msg pre { margin:6px 0; padding:8px 10px; background:#0d1117; border-radius:8px; font:12px/1.4 Consolas, monospace; overflow-x:auto; white-space:pre; }
   #chatEtat { display:none; align-items:center; gap:9px; padding:7px 14px; font-size:12.5px; color:var(--jaune); border-top:1px solid var(--bord); }
   #chatEtat.visible { display:flex; }
   #chatEtat i { width:8px; height:8px; flex:none; border-radius:50%; background:var(--jaune); animation:pouls 1.2s ease-in-out infinite; }
@@ -1229,7 +1229,7 @@ function chatAfficher(d) {
     const vide = fil.querySelector(".vide");
     if (vide) vide.remove();
     const b = document.createElement("div");
-    b.className = "bulle " + (["vous", "claude", "info", "erreur"].includes(m.qui) ? m.qui : "info");
+    b.className = "msg " + (["vous", "claude", "info", "erreur"].includes(m.qui) ? m.qui : "info");
     const heure = new Date(m.h * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
     b.innerHTML = (m.qui === "claude" ? chatMiseEnForme(m.texte) : esc(m.texte)) + (m.qui === "vous" || m.qui === "claude" ? `<time>${heure}</time>` : "");
     fil.appendChild(b);
@@ -1277,7 +1277,7 @@ async function chatPoster(chemin, donnees) {
 
 function chatAvertir(texte) {
   const b = document.createElement("div");
-  b.className = "bulle erreur";
+  b.className = "msg erreur";
   b.textContent = texte;
   chatEl("chatFil").appendChild(b);
   chatEl("chatFil").scrollTop = chatEl("chatFil").scrollHeight;
