@@ -12,6 +12,7 @@ import json
 import os
 import random
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -173,7 +174,10 @@ FIN
 
 def creer_donnees():
     if DONNEES.exists():
-        shutil.rmtree(DONNEES)
+        def lecture_seule(fonction, chemin, _erreur):      # git range ses objets en lecture seule sous Windows
+            os.chmod(chemin, stat.S_IWRITE)
+            fonction(chemin)
+        shutil.rmtree(DONNEES, onerror=lecture_seule)
     maintenant = datetime.now(timezone.utc)
     sous_agents = SESSIONS / SESSION / "subagents"
     sous_agents.mkdir(parents=True)
