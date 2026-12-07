@@ -1482,17 +1482,28 @@ class Gestionnaire(BaseHTTPRequestHandler):
         if chemin not in ("/api/chat", "/api/chat/arreter", "/api/chat/nouveau"):
             self.send_error(404)
             return
+        # Le corps est lu avant toute réponse : répondre sans l'avoir lu fait couper la
+        # connexion par Windows, et le navigateur ne verrait jamais le message d'erreur.
+        try:
+            taille = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            taille = -1
+        if not 0 <= taille <= 4 * CHAT_TEXTE_MAX + 200:
+            self.close_connection = True
+            self.repondre_json({"erreur": "Message illisible."}, 400)
+            return
+        try:
+            corps = self.rfile.read(taille)
+        except OSError:
+            return
         if not chat_autorise(self, ecriture=True):
             self.repondre_json({"erreur": REFUS_CHAT}, 403)
             return
         try:
-            taille = int(self.headers.get("Content-Length") or 0)
-            if not 0 <= taille <= 4 * CHAT_TEXTE_MAX + 200:
-                raise ValueError
-            donnees = json.loads(self.rfile.read(taille).decode("utf8") or "{}")
+            donnees = json.loads(corps.decode("utf8") or "{}")
             if not isinstance(donnees, dict):
                 raise ValueError
-        except (ValueError, OSError):
+        except ValueError:
             self.repondre_json({"erreur": "Message illisible."}, 400)
             return
         if chemin == "/api/chat/arreter":
